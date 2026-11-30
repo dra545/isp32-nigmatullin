@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FighterHub — Личный кабинет</title>
+    <link rel="stylesheet" href="profile.css">
+</head>
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+        <div class="logo">FIGHT<span>HUB</span></div>
+
+        <div class="user-block">
+            <div class="avatar" id="avatar">F</div>
+            <div>
+                <p id="userLogin">Загрузка...</p>
+                <small id="userRole">Роль</small>
+            </div>
+        </div>
+
+        <nav>
+            <button class="menu active" onclick="showPage('home', this)">
+                Главная
+            </button>
+
+            <button class="menu" onclick="showPage('profile', this)">
+                Мой профиль
+            </button>
+
+            <button class="menu" onclick="showPage('workouts', this)">
+                Тренировки
+            </button>
+
+            <button class="menu" onclick="showPage('sparrings', this)">
+                Спарринги
+            </button>
+
+            <button class="menu" id="fightersMenu"
+                onclick="showPage('fighters', this)">
+                Бойцы
+            </button>
+
+            <button class="menu" id="adminMenu"
+                onclick="showPage('admin', this)">
+                Управление
+            </button>
+        </nav>
+
+        <button class="logout" onclick="logout()">Выйти</button>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="top">
+            <div>
+                <p class="top-label">FIGHTERHUB / ЛИЧНЫЙ КАБИНЕТ</p>
+                <h1 id="pageTitle">Главная</h1>
+            </div>
+
+            <div class="top-user" id="topUser"></div>
+        </header>
+
+        <section id="content">
+
+            <div class="welcome">
+                <p>ТВОЙ СПОРТИВНЫЙ ПУТЬ</p>
+                <h2>Стань сильнее.<br>
+                    <span>Работай каждый день.</span>
+                </h2>
+                <p>Добро пожаловать в FighterHub.</p>
+            </div>
+
+            <div class="cards">
+
+                <div class="card">
+                    <p>МОЙ ВИД СПОРТА</p>
+                    <h2 id="sport">—</h2>
+                </div>
+
+                <div class="card">
+                    <p>МОЯ РОЛЬ</p>
+                    <h2 id="roleCard">—</h2>
+                </div>
+
+                <div class="card">
+                    <p>СТАТУС</p>
+                    <h2 class="status">АКТИВЕН</h2>
+                </div>
+
+            </div>
+
+            <div class="info-block">
+                <h2>ТВОЯ ЦЕЛЬ — ТВОЙ РЕЗУЛЬТАТ</h2>
+                <p>
+                    Здесь будут отображаться тренировки, спарринги,
+                    показатели и информация о твоём спортивном развитии.
+                </p>
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<script src="profile.js"></script>
+<div id="profileModal" class="modal">
+    <div class="modal-content">
+        <h2>Мой профиль</h2>
+
+        <div class="profile-info">
+            <div class="profile-item">
+                <span>ФИО</span>
+                <strong id="fullName">Загрузка...</strong>
+            </div>
+
+            <div class="profile-item">
+                <span>Вид спорта</span>
+                <strong id="fighterSport">Загрузка...</strong>
+            </div>
+
+            <div class="profile-item">
+                <span>Рост</span>
+                <strong id="fighterHeight">—</strong>
+            </div>
+
+            <div class="profile-item">
+                <span>Дата рождения</span>
+                <strong id="fighterBirthDate">—</strong>
+            </div>
+
+            <div class="profile-item">
+                <span>Вес</span>
+                <strong id="fighterWeight">—</strong>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

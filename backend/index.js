@@ -178,6 +178,45 @@ app.get('/api/profile', auth, (req, res) => {
     res.json({ user: req.user });
 });
 
+// Получение данных бойца
+app.get('/api/fighter/profile', auth, async (req, res) => {
+    try {
+        const userId = req.user.id;
+
+        const result = await pool.query(`
+            SELECT
+                f.id,
+                f.user_id,
+                f.full_name,
+                f.height,
+                f.birth_date,
+                f.sports_id,
+                s.name AS sport
+            FROM fighters f
+            LEFT JOIN sports s ON s.id = f.sports_id
+            WHERE f.user_id = $1
+        `, [userId]);
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                message: 'Данные бойца не найдены'
+            });
+        }
+
+        res.json({
+            fighter: result.rows[0]
+        });
+
+    } catch (error) {
+        console.error('Ошибка получения профиля бойца:', error);
+
+        res.status(500).json({
+            message: 'Ошибка сервера при получении профиля'
+        });
+    }
+});
+
+
 // Проверка базы и запуск сервера
 async function start() {
     await pool.query('SELECT 1');
