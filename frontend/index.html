@@ -4,110 +4,151 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FIGHT CLUB — Личный кабинет</title>
+    <title>FighterHub — Единоборства</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <header class="header">
-    <a href="#" class="logo">FIGHT<span>CLUB</span></a>
+    <a href="index.html" class="logo">FIGHT<span>HUB</span></a>
 
     <nav>
-        <a href="#home">Главная</a>
+        <a href="#sports">Направления</a>
+        <a href="#gallery">Галерея</a>
         <a href="#about">О проекте</a>
     </nav>
 
-    <div class="header-buttons">
-        <button class="btn-login" onclick="openAuth('login')">Войти</button>
-        <button class="btn-register" onclick="openAuth('register')">
-            Регистрация
-        </button>
-    </div>
+    <a href="register.html" class="header-button">Регистрация</a>
 </header>
 
 <main>
-    <section class="hero" id="home">
+    <section class="hero">
         <div class="hero-content">
-            <p class="subtitle">СИСТЕМА УПРАВЛЕНИЯ ЕДИНОБОРСТВАМИ</p>
+            <p class="orange-label">ТВОЯ СИЛА. ТВОЙ ПУТЬ. ТВОЯ ПОБЕДА.</p>
 
-            <h1>СТАНЬ<br>СИЛЬНЕЕ.<br><span>БУДЬ ЛУЧШЕ.</span></h1>
+            <h1>
+                СТАНЬ СИЛЬНЕЕ.<br>
+                <span>КАЖДЫЙ ДЕНЬ.</span>
+            </h1>
 
-            <p class="description">
-                Единая платформа для бойцов, тренеров
-                и администрации. Управляй своим спортивным
-                профилем и следи за своей деятельностью.
+            <p class="hero-description">
+                FighterHub — твой личный кабинет бойца.
+                Следи за тренировками, спаррингами и своим
+                спортивным развитием в одном месте.
             </p>
 
-            <button class="btn-register big"
-                onclick="openAuth('register')">
-                НАЧАТЬ СЕЙЧАС
-            </button>
+            <a href="#login" class="main-button">Войти в аккаунт</a>
+            <a href="register.html" class="secondary-button">
+                Создать аккаунт
+            </a>
         </div>
 
-        <div class="hero-image"></div>
+        <div class="login-card" id="login">
+            <p class="orange-label">FIGHTERHUB ACCOUNT</p>
+            <h2>С возвращением</h2>
+            <p class="muted">Войди в свой личный кабинет</p>
+
+            <form id="loginForm">
+                <label for="login">Логин</label>
+                <input
+                    type="text"
+                    id="login"
+                    placeholder="Введите логин"
+                    required
+                >
+
+                <label for="password">Пароль</label>
+                <input
+                    type="password"
+                    id="password"
+                    placeholder="Введите пароль"
+                    required
+                >
+
+                <button type="submit" class="main-button login-button">
+                    Войти
+                </button>
+            </form>
+
+            <p id="loginMessage" class="message"></p>
+
+            <div class="register-link">
+                Нет аккаунта?
+                <a href="register.html">Зарегистрироваться</a>
+            </div>
+        </div>
     </section>
 
-    <section class="about" id="about">
-        <p class="subtitle">НАША ПЛАТФОРМА</p>
-        <h2>ВСЁ ДЛЯ ТВОЕГО РАЗВИТИЯ</h2>
-
-        <div class="features">
-            <div class="feature">
-                <h3>01 / ПРОФИЛЬ</h3>
-                <p>Личный кабинет и управление своими данными.</p>
-            </div>
-
-            <div class="feature">
-                <h3>02 / ТРЕНИРОВКИ</h3>
-                <p>Работа с информацией о спортивной деятельности.</p>
-            </div>
-
-            <div class="feature">
-                <h3>03 / УПРАВЛЕНИЕ</h3>
-                <p>Система управления для менеджеров и администраторов.</p>
-            </div>
+    <section class="sports-section" id="sports">
+        <div class="section-heading">
+            <p class="orange-label">FIND YOUR DISCIPLINE</p>
+            <h2>ВЫБЕРИ СВОЁ <span>НАПРАВЛЕНИЕ</span></h2>
+            <p>Развивай навыки в любимом виде единоборств.</p>
         </div>
+
+        <div class="sports-grid">
+            <article class="sport-card boxing">
+                <div>
+                    <h3>БОКС</h3>
+                    <p>Скорость. Техника. Сила.</p>
+                </div>
+            </article>
+
+            <article class="sport-card mma">
+                <div>
+                    <h3>ММА</h3>
+                    <p>Универсальность и характер.</p>
+                </div>
+            </article>
+
+            <article class="sport-card kickboxing">
+                <div>
+                    <h3>КИКБОКСИНГ</h3>
+                    <p>Удары руками и ногами.</p>
+                </div>
+            </article>
+
+            <article class="sport-card wrestling">
+                <div>
+                    <h3>БОРЬБА</h3>
+                    <p>Контроль и выносливость.</p>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <section class="gallery-section" id="gallery">
+        <div class="section-heading">
+            <p class="orange-label">TRAIN HARDER</p>
+            <h2>АТМОСФЕРА <span>ЕДИНОБОРСТВ</span></h2>
+        </div>
+
+        <div class="gallery">
+            <img src="https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?auto=format&fit=crop&w=900&q=85" alt="Тренировка по единоборствам">
+            <img src="https://images.unsplash.com/photo-1517438322307-e67111335449?auto=format&fit=crop&w=900&q=85" alt="Спортивный зал">
+            <img src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=85" alt="Спортивная тренировка">
+            <img src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=900&q=85" alt="Физическая подготовка">
+        </div>
+    </section>
+
+    <section class="about-section" id="about">
+        <p class="orange-label">ABOUT FIGHTERHUB</p>
+        <h2>ТВОЯ СПОРТИВНАЯ ИСТОРИЯ<br>
+            <span>НАЧИНАЕТСЯ ЗДЕСЬ.</span>
+        </h2>
+        <p>
+            Управляй своим профилем, следи за тренировками,
+            участвуй в спаррингах и развивайся вместе с FighterHub.
+        </p>
+        <a href="register.html" class="main-button">Начать сейчас</a>
     </section>
 </main>
 
-<div class="modal" id="authModal">
-    <div class="modal-content">
-        <button class="close" onclick="closeAuth()">×</button>
-
-        <h2 id="authTitle">Вход</h2>
-
-        <form id="authForm">
-            <input
-                type="text"
-                id="login"
-                placeholder="Логин"
-                required
-            >
-
-            <input
-                type="password"
-                id="password"
-                placeholder="Пароль"
-                required
-            >
-
-            <button type="submit" class="btn-register">
-                Продолжить
-            </button>
-        </form>
-
-        <p id="authMessage"></p>
-
-        <p class="switch-auth" id="switchAuth">
-            Нет аккаунта?
-            <a href="#" onclick="openAuth('register')">
-                Зарегистрироваться
-            </a>
-        </p>
-    </div>
-</div>
+<footer>
+    <a href="index.html" class="logo">FIGHT<span>HUB</span></a>
+    <p>© 2026 FighterHub. Все права защищены.</p>
+</footer>
 
 <script src="script.js"></script>
 </body>
 </html>
-

@@ -1,0 +1,135 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FighterHub — Регистрация</title>
+    <link rel="stylesheet" href="register.css">
+</head>
+<body>
+
+<header class="header">
+    <a href="index.html" class="logo">FIGHT<span>HUB</span></a>
+    <a href="index.html" class="back-link">← Вернуться ко входу</a>
+</header>
+
+<main class="register-layout">
+
+    <section class="register-photo">
+        <div class="photo-content">
+            <p class="orange-label">JOIN THE FIGHTERHUB</p>
+            <h1>ТВОЙ ПУТЬ<br><span>НАЧИНАЕТСЯ ЗДЕСЬ.</span></h1>
+            <p>
+                Создай личный кабинет бойца.
+                Следи за тренировками, развивай навыки
+                и становись лучше каждый день.
+            </p>
+        </div>
+    </section>
+
+    <section class="register-panel">
+        <div class="form-heading">
+            <p class="orange-label">FIGHTERHUB ACCOUNT</p>
+            <h2>Создание аккаунта</h2>
+            <p>Заполни данные для регистрации</p>
+        </div>
+
+        <form id="registerForm">
+
+            <div class="form-group">
+                <label for="full_name">ФИО</label>
+                <input
+                    type="text"
+                    id="full_name"
+                    placeholder="Иванов Иван Иванович"
+                    maxlength="150"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="regLogin">Логин</label>
+                <input
+                    type="text"
+                    id="regLogin"
+                    placeholder="Придумай логин"
+                    maxlength="100"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="regPassword">Пароль</label>
+                <input
+                    type="password"
+                    id="regPassword"
+                    placeholder="Минимум 8 символов"
+                    minlength="8"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="sports_id">Вид спорта</label>
+                <select id="sports_id" required>
+                    <option value="">Загрузка видов спорта...</option>
+                </select>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="height">Рост (см)</label>
+                    <input
+                        type="number"
+                        id="height"
+                        placeholder="180"
+                        min="1"
+                        max="250"
+                        step="0.01"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="weight">Вес (кг)</label>
+                    <input
+                        type="number"
+                        id="weight"
+                        placeholder="75"
+                        min="1"
+                        max="400"
+                        step="0.01"
+                        required
+                    >
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="birth_date">Дата рождения</label>
+                <input
+                    type="date"
+                    id="birth_date"
+                    required
+                >
+            </div>
+
+            <p id="registerMessage" class="message"></p>
+
+            <button type="submit" id="registerButton">
+                Зарегистрироваться
+            </button>
+
+        </form>
+
+        <div class="login-link">
+            Уже есть аккаунт?
+            <a href="index.html">Войти</a>
+        </div>
+    </section>
+
+</main>
+
+<script src="register.js"></script>
+</body>
+</html>

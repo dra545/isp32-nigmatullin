@@ -11,218 +11,334 @@ html {
 
 body {
     background: #101010;
-    color: white;
+    color: #fff;
     font-family: Arial, sans-serif;
 }
 
 .header {
-    height: 85px;
-    padding: 0 8%;
+    height: 80px;
+    padding: 0 7%;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #151515;
+    background: #141414;
+    border-bottom: 1px solid #292929;
 }
 
 .logo {
+    color: white;
     font-size: 27px;
     font-weight: 900;
-    color: white;
     text-decoration: none;
+    letter-spacing: 2px;
 }
 
 .logo span,
-.hero h1 span {
-    color: #e52b2b;
+.orange-label,
+.section-heading span,
+.hero h1 span,
+.about-section span {
+    color: #ff641c;
 }
 
-nav {
+.header nav {
     display: flex;
     gap: 35px;
 }
 
-nav a {
+.header nav a {
     color: #ccc;
     text-decoration: none;
-}
-
-nav a:hover {
-    color: #e52b2b;
-}
-
-.header-buttons {
-    display: flex;
-    gap: 12px;
-}
-
-button {
-    cursor: pointer;
-    border: none;
-    font-weight: bold;
-}
-
-.btn-login {
-    background: transparent;
-    color: white;
-    padding: 12px 20px;
-}
-
-.btn-register {
-    background: #e52b2b;
-    color: white;
-    padding: 14px 22px;
-    transition: 0.3s;
-}
-
-.btn-register:hover {
-    background: #b71919;
-}
-
-.hero {
-    min-height: 610px;
-    display: flex;
-    align-items: center;
-    padding: 70px 8%;
-    position: relative;
-    overflow: hidden;
-    background: #171717;
-}
-
-.hero-content {
-    width: 55%;
-    position: relative;
-    z-index: 2;
-}
-
-.subtitle {
-    color: #e52b2b;
-    font-size: 13px;
-    font-weight: bold;
-    letter-spacing: 3px;
-    margin-bottom: 25px;
-}
-
-.hero h1 {
-    font-size: clamp(48px, 6vw, 82px);
-    line-height: 1.05;
-    font-weight: 900;
-}
-
-.description {
-    color: #aaa;
-    line-height: 1.8;
-    max-width: 450px;
-    margin: 25px 0;
-}
-
-.big {
-    padding: 18px 30px;
-}
-
-.hero-image {
-    position: absolute;
-    right: 0;
-    top: 0;
-    width: 55%;
-    height: 100%;
-    background:
-        linear-gradient(90deg, #171717 0%, transparent 60%),
-        url("https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?w=1200")
-        center/cover;
-}
-
-.about {
-    padding: 90px 8%;
-}
-
-.about h2 {
-    font-size: 35px;
-    margin-bottom: 40px;
-}
-
-.features {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
-}
-
-.feature {
-    background: #1b1b1b;
-    padding: 30px;
-    border-bottom: 3px solid #e52b2b;
-}
-
-.feature h3 {
-    margin-bottom: 20px;
-}
-
-.feature p {
-    color: #aaa;
-    line-height: 1.6;
-}
-
-.modal {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.85);
-    z-index: 10;
-    justify-content: center;
-    align-items: center;
-    padding: 20px;
-}
-
-.modal-content {
-    position: relative;
-    background: #202020;
-    padding: 40px;
-    width: 100%;
-    max-width: 420px;
-}
-
-.modal-content h2 {
-    margin-bottom: 25px;
-}
-
-.modal-content input {
-    width: 100%;
-    padding: 15px;
-    margin-bottom: 15px;
-    background: #303030;
-    color: white;
-    border: 1px solid #444;
-    outline: none;
-}
-
-.modal-content form button {
-    width: 100%;
-}
-
-.close {
-    position: absolute;
-    top: 12px;
-    right: 18px;
-    background: none;
-    color: white;
-    font-size: 30px;
-}
-
-.switch-auth {
-    margin-top: 20px;
-    color: #aaa;
-    font-size: 13px;
-}
-
-.switch-auth a {
-    color: #e52b2b;
-}
-
-#authMessage {
-    margin-top: 15px;
     font-size: 14px;
 }
 
-@media (max-width: 750px) {
+.header nav a:hover {
+    color: #ff641c;
+}
+
+.header-button {
+    color: white;
+    background: #ff641c;
+    padding: 13px 22px;
+    border-radius: 5px;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.hero {
+    min-height: 650px;
+    padding: 70px 7%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 50px;
+    background:
+        linear-gradient(90deg, #101010 5%, rgba(16,16,16,.88) 48%, rgba(16,16,16,.45)),
+        url("https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?auto=format&fit=crop&w=1800&q=90")
+        center/cover;
+}
+
+.hero-content {
+    max-width: 650px;
+}
+
+.orange-label {
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    margin-bottom: 20px;
+}
+
+.hero h1 {
+    font-size: clamp(42px, 6vw, 76px);
+    line-height: 1.08;
+    font-weight: 900;
+    margin-bottom: 25px;
+}
+
+.hero-description {
+    max-width: 480px;
+    color: #bbb;
+    line-height: 1.8;
+    margin-bottom: 35px;
+}
+
+.main-button,
+.secondary-button {
+    display: inline-block;
+    padding: 15px 25px;
+    border-radius: 5px;
+    text-decoration: none;
+    font-weight: bold;
+    cursor: pointer;
+    border: none;
+    font-size: 14px;
+}
+
+.main-button {
+    color: white;
+    background: #ff641c;
+}
+
+.main-button:hover,
+.header-button:hover {
+    background: #e94d08;
+}
+
+.secondary-button {
+    color: white;
+    border: 1px solid #777;
+    margin-left: 10px;
+}
+
+.login-card {
+    width: 360px;
+    min-width: 320px;
+    background: rgba(20,20,20,.96);
+    border: 1px solid #383838;
+    padding: 32px;
+    border-radius: 10px;
+}
+
+.login-card h2 {
+    font-size: 27px;
+    margin-bottom: 8px;
+}
+
+.muted {
+    color: #999;
+    font-size: 13px;
+    margin-bottom: 28px;
+}
+
+.login-card label {
+    display: block;
+    font-size: 13px;
+    margin: 17px 0 8px;
+}
+
+.login-card input {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #393939;
+    border-radius: 5px;
+    background: #252525;
+    color: white;
+    outline: none;
+}
+
+.login-card input:focus {
+    border-color: #ff641c;
+}
+
+.login-button {
+    width: 100%;
+    margin-top: 25px;
+}
+
+.message {
+    color: #ff8060;
+    font-size: 13px;
+    margin-top: 12px;
+}
+
+.register-link {
+    font-size: 12px;
+    color: #aaa;
+    margin-top: 22px;
+    text-align: center;
+}
+
+.register-link a {
+    color: #ff641c;
+    text-decoration: none;
+}
+
+.sports-section,
+.gallery-section {
+    padding: 85px 7%;
+}
+
+.section-heading {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.section-heading h2,
+.about-section h2 {
+    font-size: 34px;
+    margin-bottom: 14px;
+}
+
+.section-heading > p:last-child {
+    color: #999;
+}
+
+.sports-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+}
+
+.sport-card {
+    min-height: 300px;
+    display: flex;
+    align-items: end;
+    padding: 25px;
+    border-radius: 8px;
+    overflow: hidden;
+    background-size: cover;
+    background-position: center;
+    position: relative;
+    transition: transform .3s;
+}
+
+.sport-card:hover {
+    transform: translateY(-7px);
+}
+
+.sport-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent, rgba(0,0,0,.9));
+}
+
+.sport-card div {
+    position: relative;
+    z-index: 1;
+}
+
+.sport-card h3 {
+    font-size: 24px;
+    margin-bottom: 8px;
+}
+
+.sport-card p {
+    color: #ccc;
+    font-size: 13px;
+}
+
+.boxing {
+    background-image: url("https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?auto=format&fit=crop&w=700&q=85");
+}
+
+.mma {
+    background-image: url("https://images.unsplash.com/photo-1517438322307-e67111335449?auto=format&fit=crop&w=700&q=85");
+}
+
+.kickboxing {
+    background-image: url("https://images.unsplash.com/photo-1599058917212-d750089bc07e?auto=format&fit=crop&w=700&q=85");
+}
+
+.wrestling {
+    background-image: url("https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=700&q=85");
+}
+
+.gallery {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+}
+
+.gallery img {
+    width: 100%;
+    height: 240px;
+    object-fit: cover;
+    border-radius: 7px;
+    filter: brightness(.8);
+    transition: .3s;
+}
+
+.gallery img:hover {
+    filter: brightness(1);
+    transform: scale(1.025);
+}
+
+.about-section {
+    text-align: center;
+    padding: 90px 20px;
+    background: #191919;
+}
+
+.about-section > p:not(.orange-label) {
+    max-width: 600px;
+    margin: 20px auto 30px;
+    color: #aaa;
+    line-height: 1.7;
+}
+
+footer {
+    padding: 30px 7%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #101010;
+}
+
+footer p {
+    color: #777;
+    font-size: 12px;
+}
+
+@media (max-width: 950px) {
+    .hero {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .sports-grid,
+    .gallery {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .login-card {
+        width: 100%;
+        max-width: 450px;
+    }
+}
+
+@media (max-width: 600px) {
     .header {
         padding: 15px 5%;
         height: auto;
@@ -230,24 +346,50 @@ button {
         gap: 15px;
     }
 
-    nav {
-        display: none;
+    .header nav {
+        order: 3;
+        width: 100%;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .header nav a {
+        font-size: 12px;
     }
 
     .hero {
-        padding: 70px 7%;
+        padding: 55px 5%;
     }
 
-    .hero-content {
-        width: 100%;
+    .sports-section,
+    .gallery-section {
+        padding: 55px 5%;
     }
 
-    .hero-image {
-        opacity: 0.2;
-        width: 100%;
+    .sports-grid,
+    .gallery {
+        grid-template-columns: 1fr 1fr;
     }
 
-    .features {
-        grid-template-columns: 1fr;
+    .sport-card {
+        min-height: 210px;
+        padding: 14px;
+    }
+
+    .sport-card h3 {
+        font-size: 17px;
+    }
+
+    .gallery img {
+        height: 150px;
+    }
+
+    .secondary-button {
+        margin: 12px 0 0;
+    }
+
+    footer {
+        flex-direction: column;
+        gap: 15px;
     }
 }

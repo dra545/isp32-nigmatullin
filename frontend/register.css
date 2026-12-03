@@ -1,0 +1,223 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    background: #101010;
+    color: #fff;
+    font-family: Arial, sans-serif;
+}
+
+.header {
+    height: 75px;
+    padding: 0 7%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #141414;
+    border-bottom: 1px solid #292929;
+}
+
+.logo {
+    color: #fff;
+    font-size: 27px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-decoration: none;
+}
+
+.logo span,
+.orange-label {
+    color: #ff641c;
+}
+
+.back-link {
+    color: #ccc;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.back-link:hover {
+    color: #ff641c;
+}
+
+.register-layout {
+    min-height: calc(100vh - 75px);
+    display: grid;
+    grid-template-columns: 1fr 540px;
+}
+
+.register-photo {
+    display: flex;
+    align-items: end;
+    padding: 8%;
+    background:
+        linear-gradient(0deg, #101010 0%, transparent 85%),
+        linear-gradient(90deg, rgba(0,0,0,.7), transparent),
+        url("https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?auto=format&fit=crop&w=1400&q=90")
+        center/cover;
+}
+
+.photo-content {
+    max-width: 550px;
+    padding-bottom: 35px;
+}
+
+.orange-label {
+    font-size: 12px;
+    letter-spacing: 3px;
+    font-weight: bold;
+    margin-bottom: 18px;
+}
+
+.photo-content h1 {
+    font-size: clamp(35px, 5vw, 65px);
+    line-height: 1.1;
+    margin-bottom: 20px;
+}
+
+.photo-content h1 span {
+    color: #ff641c;
+}
+
+.photo-content > p:last-child {
+    color: #ccc;
+    line-height: 1.8;
+    max-width: 450px;
+}
+
+.register-panel {
+    padding: 45px 55px;
+    background: #171717;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.form-heading {
+    margin-bottom: 25px;
+}
+
+.form-heading h2 {
+    font-size: 30px;
+    margin-bottom: 9px;
+}
+
+.form-heading > p:last-child {
+    color: #999;
+    font-size: 14px;
+}
+
+.form-group {
+    margin-bottom: 17px;
+}
+
+.form-group label {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 8px;
+    color: #ddd;
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #393939;
+    border-radius: 5px;
+    background: #252525;
+    color: white;
+    outline: none;
+    font-size: 14px;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    border-color: #ff641c;
+}
+
+.form-group input::placeholder {
+    color: #777;
+}
+
+.form-group select option {
+    background: #252525;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+#registerButton {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 5px;
+    background: #ff641c;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#registerButton:hover {
+    background: #e94d08;
+}
+
+#registerButton:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+.message {
+    color: #ff8060;
+    font-size: 13px;
+    margin: 0 0 12px;
+}
+
+.login-link {
+    text-align: center;
+    color: #999;
+    font-size: 13px;
+    margin-top: 22px;
+}
+
+.login-link a {
+    color: #ff641c;
+    text-decoration: none;
+}
+
+@media (max-width: 950px) {
+    .register-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .register-photo {
+        min-height: 280px;
+    }
+
+    .register-panel {
+        padding: 40px 7%;
+    }
+}
+
+@media (max-width: 500px) {
+    .header {
+        padding: 0 5%;
+    }
+
+    .register-panel {
+        padding: 35px 5%;
+    }
+
+    .form-row {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+}
