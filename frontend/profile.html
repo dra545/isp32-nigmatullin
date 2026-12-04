@@ -23,31 +23,12 @@
         </div>
 
         <nav>
-            <button class="menu active" onclick="showPage('home', this)">
-                Главная
-            </button>
-
-            <button class="menu" onclick="showPage('profile', this)">
-                Мой профиль
-            </button>
-
-            <button class="menu" onclick="showPage('workouts', this)">
-                Тренировки
-            </button>
-
-            <button class="menu" onclick="showPage('sparrings', this)">
-                Спарринги
-            </button>
-
-            <button class="menu" id="fightersMenu"
-                onclick="showPage('fighters', this)">
-                Бойцы
-            </button>
-
-            <button class="menu" id="adminMenu"
-                onclick="showPage('admin', this)">
-                Управление
-            </button>
+            <button class="menu active" onclick="showPage('home', this)">Главная</button>
+            <button class="menu" onclick="showPage('profile', this)">Мой профиль</button>
+            <button class="menu" onclick="showPage('workouts', this)">Тренировки</button>
+            <button class="menu" onclick="showPage('sparrings', this)">Спарринги</button>
+            <button class="menu" id="fightersMenu" onclick="showPage('fighters', this)">Бойцы</button>
+            <button class="menu" id="adminMenu" onclick="showPage('admin', this)">Управление</button>
         </nav>
 
         <button class="logout" onclick="logout()">Выйти</button>
@@ -60,45 +41,194 @@
                 <p class="top-label">FIGHTERHUB / ЛИЧНЫЙ КАБИНЕТ</p>
                 <h1 id="pageTitle">Главная</h1>
             </div>
-
             <div class="top-user" id="topUser"></div>
         </header>
 
         <section id="content">
 
-            <div class="welcome">
-                <p>ТВОЙ СПОРТИВНЫЙ ПУТЬ</p>
-                <h2>Стань сильнее.<br>
-                    <span>Работай каждый день.</span>
-                </h2>
-                <p>Добро пожаловать в FighterHub.</p>
+            <!-- ГЛАВНАЯ -->
+            <div class="page-section" id="homePage">
+
+                <div class="welcome">
+                    <p>ТВОЙ СПОРТИВНЫЙ ПУТЬ</p>
+                    <h2>Стань сильнее.<br>
+                        <span>Работай каждый день.</span>
+                    </h2>
+                    <p>Добро пожаловать в FighterHub.</p>
+                </div>
+
+                <div class="cards">
+                    <div class="card">
+                        <p>МОЙ ВИД СПОРТА</p>
+                        <h2 id="sport">—</h2>
+                    </div>
+
+                    <div class="card">
+                        <p>МОЯ РОЛЬ</p>
+                        <h2 id="roleCard">—</h2>
+                    </div>
+
+                    <div class="card">
+                        <p>ТРЕНИРОВКИ</p>
+                        <h2 id="workoutCount">0</h2>
+                    </div>
+
+                    <div class="card">
+                        <p>СПАРРИНГИ</p>
+                        <h2 id="sparringCount">0</h2>
+                    </div>
+                </div>
+
+                <div class="info-block">
+                    <h2>ТВОЯ ЦЕЛЬ — ТВОЙ РЕЗУЛЬТАТ</h2>
+                    <p>Отслеживай тренировки, спарринги и своё спортивное развитие.</p>
+                </div>
+
             </div>
 
-            <div class="cards">
+            <!-- МОЙ ПРОФИЛЬ -->
+            <div class="page-section" id="profilePage" hidden>
 
-                <div class="card">
-                    <p>МОЙ ВИД СПОРТА</p>
-                    <h2 id="sport">—</h2>
-                </div>
+                <div class="info-block">
+                    <h2>Личная информация</h2>
 
-                <div class="card">
-                    <p>МОЯ РОЛЬ</p>
-                    <h2 id="roleCard">—</h2>
-                </div>
+                    <div class="profile-info">
+                        <div class="profile-item">
+                            <span>Логин</span>
+                            <strong id="profileLogin">—</strong>
+                        </div>
 
-                <div class="card">
-                    <p>СТАТУС</p>
-                    <h2 class="status">АКТИВЕН</h2>
+                        <div class="profile-item">
+                            <span>ФИО</span>
+                            <strong id="fullName">Загрузка...</strong>
+                        </div>
+
+                        <div class="profile-item">
+                            <span>Вид спорта</span>
+                            <strong id="fighterSport">—</strong>
+                        </div>
+
+                        <div class="profile-item">
+                            <span>Рост</span>
+                            <strong id="fighterHeight">—</strong>
+                        </div>
+
+                        <div class="profile-item">
+                            <span>Вес</span>
+                            <strong id="fighterWeight">—</strong>
+                        </div>
+
+                        <div class="profile-item">
+                            <span>Дата рождения</span>
+                            <strong id="fighterBirthDate">—</strong>
+                        </div>
+                    </div>
                 </div>
 
             </div>
 
-            <div class="info-block">
-                <h2>ТВОЯ ЦЕЛЬ — ТВОЙ РЕЗУЛЬТАТ</h2>
-                <p>
-                    Здесь будут отображаться тренировки, спарринги,
-                    показатели и информация о твоём спортивном развитии.
-                </p>
+            <!-- ТРЕНИРОВКИ -->
+            <div class="page-section" id="workoutsPage" hidden>
+
+                <div class="info-block">
+                    <h2>Мои тренировки</h2>
+                    <p>Добавляй и отслеживай свои занятия.</p>
+
+                    <form id="workoutForm">
+                        <input type="hidden" id="workoutId">
+
+                        <label>Тип тренировки</label>
+                        <select id="workoutType" required>
+                            <option value="">Выберите тип</option>
+                        </select>
+
+                        <label>Дата тренировки</label>
+                        <input type="date" id="workoutDate" required>
+
+                        <label>Продолжительность (минуты)</label>
+                        <input type="number" id="workoutDuration" min="1" max="600" required>
+
+                        <label>Описание</label>
+                        <textarea id="workoutDescription" placeholder="Описание тренировки"></textarea>
+
+                        <button type="submit" id="workoutSubmit">Добавить тренировку</button>
+                        <button type="button" id="cancelWorkoutEdit" hidden>Отмена</button>
+                    </form>
+
+                    <p id="workoutMessage"></p>
+
+                    <div id="workoutsList">
+                        Загрузка тренировок...
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- СПАРРИНГИ -->
+            <div class="page-section" id="sparringsPage" hidden>
+
+                <div class="info-block">
+                    <h2>Мои спарринги</h2>
+                    <p>Записывай результаты тренировочных поединков.</p>
+
+                    <form id="sparringForm">
+                        <input type="hidden" id="sparringId">
+
+                        <label>Соперник</label>
+                        <input type="text" id="opponentName" required>
+
+                        <label>Дата спарринга</label>
+                        <input type="date" id="sparringDate" required>
+
+                        <label>Результат</label>
+                        <select id="sparringResult">
+                            <option value="">Не указан</option>
+                            <option value="Победа">Победа</option>
+                            <option value="Поражение">Поражение</option>
+                            <option value="Ничья">Ничья</option>
+                        </select>
+
+                        <label>Примечания</label>
+                        <textarea id="sparringNotes" placeholder="Дополнительная информация"></textarea>
+
+                        <button type="submit" id="sparringSubmit">Добавить спарринг</button>
+                        <button type="button" id="cancelSparringEdit" hidden>Отмена</button>
+                    </form>
+
+                    <p id="sparringMessage"></p>
+
+                    <div id="sparringsList">
+                        Загрузка спаррингов...
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- СПИСОК БОЙЦОВ -->
+            <div class="page-section" id="fightersPage" hidden>
+
+                <div class="info-block">
+                    <h2>Список бойцов</h2>
+                    <p>Информация о зарегистрированных спортсменах.</p>
+
+                    <div id="fightersList">
+                        Загрузка списка бойцов...
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- УПРАВЛЕНИЕ -->
+            <div class="page-section" id="adminPage" hidden>
+
+                <div class="info-block">
+                    <h2>Панель управления</h2>
+                    <p>Раздел администратора.</p>
+                    <div id="adminContent">
+                        Здесь будет управление пользователями и данными системы.
+                    </div>
+                </div>
+
             </div>
 
         </section>
@@ -107,42 +237,7 @@
 
 </div>
 
-
-    <div class="modal-content">
-        <h2>Мой профиль</h2>
-
-        <div class="profile-info">
-            <div class="profile-item">
-                <span>ФИО</span>
-                <strong id="fullName">Загрузка...</strong>
-            </div>
-
-            <div class="profile-item">
-                <span>Вид спорта</span>
-                <strong id="fighterSport">Загрузка...</strong>
-            </div>
-
-            <div class="profile-item">
-                <span>Рост</span>
-                <strong id="fighterHeight">—</strong>
-            </div>
-
-            <div class="profile-item">
-                <span>Дата рождения</span>
-                <strong id="fighterBirthDate">—</strong>
-            </div>
-
-            <div class="profile-item">
-                <span>Вес</span>
-                <strong id="fighterWeight">—</strong>
-            </div>
-        </div>
-    </div>
-</div>
-<div id="profileModal" class="modal">
-    <!-- Содержимое профиля -->
-</div>
-
 <script src="profile.js"></script>
+
 </body>
 </html>
