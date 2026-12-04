@@ -22,7 +22,7 @@ async function loadProfile() {
             throw new Error(data.message);
         }
 
-        const user = data.user;
+        const user = data;
 
         document.getElementById('userLogin').textContent = user.login;
         document.getElementById('avatar').textContent =
