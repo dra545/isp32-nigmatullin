@@ -496,6 +496,97 @@ app.get(
     }
 );
 
+// Получение подробной информации об одном бойце
+app.get(
+    '/api/fighters/:id',
+    auth,
+    allowRoles('Менеджер', 'Администратор'),
+    async (req, res) => {
+        try {
+            const fighterId = Number(req.params.id);
+
+            if (!Number.isInteger(fighterId) || fighterId <= 0) {
+                return res.status(400).json({
+                    message: 'Некорректный ID бойца'
+                });
+            }
+
+            // Основная информация о бойце
+            const fighterResult = await pool.query(
+                `SELECT
+                    f.id,
+                    f.full_name,
+                    f.birth_date,
+                    f.height,
+                    s.name AS sport,
+                    u.login,
+                    bm.weight
+                 FROM fighters f
+                 JOIN users u ON u.id = f.user_id
+                 LEFT JOIN sports s ON s.id = f.sports_id
+                 LEFT JOIN LATERAL (
+                     SELECT weight
+                     FROM body_measurements
+                     WHERE fighter_id = f.id
+                     ORDER BY measurement_date DESC, id DESC
+                     LIMIT 1
+                 ) bm ON true
+                 WHERE f.id = $1`,
+                [fighterId]
+            );
+
+            if (fighterResult.rows.length === 0) {
+                return res.status(404).json({
+                    message: 'Боец не найден'
+                });
+            }
+
+            // Тренировки бойца
+            const workoutsResult = await pool.query(
+                `SELECT
+                    w.id,
+                    w.workout_date,
+                    w.duration,
+                    w.description,
+                    wt.name AS workout_type
+                 FROM workouts w
+                 LEFT JOIN workout_types wt
+                    ON wt.id = w.workout_type_id
+                 WHERE w.fighter_id = $1
+                 ORDER BY w.workout_date DESC, w.id DESC`,
+                [fighterId]
+            );
+
+            // Спарринги бойца
+            const sparringsResult = await pool.query(
+                `SELECT
+                    id,
+                    opponent_name,
+                    sparring_date,
+                    result,
+                    notes
+                 FROM sparrings
+                 WHERE fighter_id = $1
+                 ORDER BY sparring_date DESC, id DESC`,
+                [fighterId]
+            );
+
+            res.json({
+                fighter: fighterResult.rows[0],
+                workouts: workoutsResult.rows,
+                sparrings: sparringsResult.rows
+            });
+
+        } catch (error) {
+            console.error('Ошибка получения бойца:', error);
+
+            res.status(500).json({
+                message: 'Не удалось получить информацию о бойце'
+            });
+        }
+    }
+);
+
 // --------------------------------------------------
 // ТИПЫ ТРЕНИРОВОК
 // --------------------------------------------------

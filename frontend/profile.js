@@ -700,6 +700,7 @@ function renderFighters() {
                     <th>Рост</th>
                     <th>Вес</th>
                     <th>Дата рождения</th>
+                    <th>Действия</th>
                 </tr>
             </thead>
             <tbody>
@@ -712,12 +713,178 @@ function renderFighters() {
                         <td>${escapeHTML(fighter.height)} см</td>
                         <td>${escapeHTML(fighter.weight ?? '—')} кг</td>
                         <td>${escapeHTML(formatDate(fighter.birth_date))}</td>
+                        <td>
+    <button class="action-button"
+        data-action="view-fighter"
+        data-id="${escapeHTML(fighter.id)}">
+        Открыть профиль
+    </button>
+</td>
                     </tr>
                 `).join('')}
             </tbody>
         </table>
     `;
 }
+
+
+// --------------------------------------------------
+// ПРОСМОТР ПРОФИЛЯ БОЙЦА МЕНЕДЖЕРОМ
+// --------------------------------------------------
+
+async function viewFighter(id) {
+    try {
+        const data = await apiRequest(`/fighters/${id}`);
+
+        const fighter = data.fighter;
+        const workouts = data.workouts || [];
+        const sparrings = data.sparrings || [];
+
+        // Удаляем предыдущее окно, если оно есть
+        document.getElementById('fighterModal')?.remove();
+
+        const modal = document.createElement('div');
+        modal.id = 'fighterModal';
+
+        modal.style.cssText = `
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 9999;
+            overflow-y: auto;
+            padding: 30px 15px;
+        `;
+
+        modal.innerHTML = `
+            <div style="
+                max-width: 1000px;
+                margin: 20px auto;
+                padding: 30px;
+                background: #1b1d20;
+                color: white;
+                border-radius: 12px;
+            ">
+
+                <div style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    gap: 15px;
+                    margin-bottom: 25px;
+                ">
+                    <h2>Профиль бойца</h2>
+
+                    <button class="action-button"
+                        data-action="close-fighter-modal">
+                        Закрыть
+                    </button>
+                </div>
+
+                <h3 style="margin-bottom: 15px;">
+                    ${escapeHTML(fighter.full_name || 'Не указано')}
+                </h3>
+
+                <div style="
+                    display: grid;
+                    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+                    gap: 15px;
+                    margin-bottom: 30px;
+                ">
+                    <div>
+                        <strong>Логин:</strong><br>
+                        ${escapeHTML(fighter.login || '—')}
+                    </div>
+
+                    <div>
+                        <strong>Вид спорта:</strong><br>
+                        ${escapeHTML(fighter.sport || '—')}
+                    </div>
+
+                    <div>
+                        <strong>Рост:</strong><br>
+                        ${escapeHTML(fighter.height ?? '—')} см
+                    </div>
+
+                    <div>
+                        <strong>Вес:</strong><br>
+                        ${escapeHTML(fighter.weight ?? '—')} кг
+                    </div>
+
+                    <div>
+                        <strong>Дата рождения:</strong><br>
+                        ${escapeHTML(formatDate(fighter.birth_date))}
+                    </div>
+                </div>
+
+                <h3 style="margin-bottom: 15px;">Тренировки</h3>
+
+                ${workouts.length ? `
+                    <div style="overflow-x: auto; margin-bottom: 30px;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Тип</th>
+                                    <th>Дата</th>
+                                    <th>Длительность</th>
+                                    <th>Описание</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${workouts.map(item => `
+                                    <tr>
+                                        <td>${escapeHTML(item.id)}</td>
+                                        <td>${escapeHTML(item.workout_type || '—')}</td>
+                                        <td>${escapeHTML(formatDate(item.workout_date))}</td>
+                                        <td>${escapeHTML(item.duration ?? '—')} мин.</td>
+                                        <td>${escapeHTML(item.description || '—')}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                ` : '<p>Тренировок пока нет.</p>'}
+
+                <h3 style="margin-bottom: 15px;">Спарринги</h3>
+
+                ${sparrings.length ? `
+                    <div style="overflow-x: auto;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Соперник</th>
+                                    <th>Дата</th>
+                                    <th>Результат</th>
+                                    <th>Примечания</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${sparrings.map(item => `
+                                    <tr>
+                                        <td>${escapeHTML(item.id)}</td>
+                                        <td>${escapeHTML(item.opponent_name || '—')}</td>
+                                        <td>${escapeHTML(formatDate(item.sparring_date))}</td>
+                                        <td>${escapeHTML(item.result || '—')}</td>
+                                        <td>${escapeHTML(item.notes || '—')}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                ` : '<p>Спаррингов пока нет.</p>'}
+
+            </div>
+        `;
+
+        document.body.appendChild(modal);
+
+    } catch (error) {
+        console.error('Ошибка открытия профиля бойца:', error);
+        alert(error.message || 'Не удалось открыть профиль бойца');
+    }
+}
+
 
 // --------------------------------------------------
 // КНОПКИ ТАБЛИЦ
@@ -731,6 +898,15 @@ document.addEventListener('click', function(event) {
     const id = button.dataset.id;
 
     switch (button.dataset.action) {
+
+        case 'view-fighter':
+        viewFighter(id);
+        break;
+
+        case 'close-fighter-modal':
+        document.getElementById('fighterModal')?.remove();
+        break;
+
         case 'edit-workout':
             editWorkout(id);
             break;
