@@ -29,6 +29,7 @@
             <button class="menu" onclick="showPage('sparrings', this)">Спарринги</button>
             <button class="menu" onclick="showPage('reports', this)">Отчёты</button>
             <button class="menu" id="fightersMenu" onclick="showPage('fighters', this)">Бойцы</button>
+            <button class="menu" id="requestsMenu" onclick="showPage('requests', this)">Запросы бойцов</button>
             <button class="menu" id="adminMenu" onclick="showPage('admin', this)">Управление</button>
         </nav>
 
@@ -218,6 +219,22 @@
                 </div>
 
             </div>
+
+
+
+
+<!-- ЗАПРОСЫ БОЙЦОВ -->
+<div class="page-section" id="requestsPage" hidden>
+    <div class="info-block">
+        <h2>Запросы бойцов</h2>
+        <p>Рассмотрение обращений спортсменов.</p>
+
+        <div id="requestsContent">
+            Загрузка запросов...
+        </div>
+    </div>
+</div>
+
 
 
             <!-- ОТЧЁТЫ -->

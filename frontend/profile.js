@@ -178,6 +178,8 @@ async function loadProfile() {
         document.getElementById('fightersMenu').hidden =
             !(isManager || isAdmin);
 
+         document.getElementById('requestsMenu').hidden = false;  
+
         document.getElementById('adminMenu').hidden =
             !isAdmin;
 
@@ -252,6 +254,7 @@ const pages = {
     sparrings: 'Спарринги',
     reports: 'Отчёты',
     fighters: 'Бойцы',
+    requests: 'Запросы бойцов',
     admin: 'Управление'
 };
 
@@ -263,6 +266,7 @@ async function showPage(page, button) {
 
     if (page === 'fighters' && !isManager && !isAdmin) return;
     if (page === 'admin' && !isAdmin) return;
+    
 
     document.querySelectorAll('.page-section').forEach(section => {
         section.hidden = true;
@@ -306,6 +310,10 @@ async function showPage(page, button) {
 
         if (page === 'reports') {
     renderReports();
+}
+
+if (page === 'requests') {
+    await loadRequests();
 }
 
         if (page === 'admin') {
@@ -1330,6 +1338,22 @@ document.addEventListener('click', function(event) {
 
     switch (button.dataset.action) {
 
+        case 'manager-accept':
+    managerRequestAction(id, 'accept');
+    break;
+
+case 'manager-reject':
+    managerRequestAction(id, 'reject');
+    break;
+
+case 'manager-forward':
+    managerRequestAction(id, 'forward');
+    break;
+
+case 'admin-finish':
+    adminFinishRequest(id);
+    break;
+
         case 'save-user-role':
     changeUserRole(id);
     break;
@@ -1367,6 +1391,425 @@ case 'reload-admin':
             break;
     }
 });
+
+
+
+ 
+ // --------------------------------------------------
+ // ЗАПРОСЫ БОЙЦОВ
+ // --------------------------------------------------
+
+let requestsData = [];
+let requestSuccessMessage = '';
+
+
+// Загрузка запросов в зависимости от роли
+async function loadRequests() {
+    const container = document.getElementById('requestsContent');
+
+    if (!container) {
+        console.error('Не найден элемент requestsContent в profile.html');
+        return;
+    }
+
+    try {
+        const isManager = currentUser?.role_name === 'Менеджер';
+        const isAdmin = currentUser?.role_name === 'Администратор';
+
+        let data;
+
+        if (isManager) {
+            data = await apiRequest('/manager/requests');
+        } else if (isAdmin) {
+            data = await apiRequest('/admin/requests');
+        } else {
+            data = await apiRequest('/requests/my');
+        }
+
+        requestsData = data.requests || [];
+
+        renderRequests();
+
+    } catch (error) {
+        console.error('Ошибка загрузки запросов:', error);
+
+        container.innerHTML = `
+            <p class="error-message">
+                ${escapeHTML(error.message)}
+            </p>
+
+            <button class="action-button"
+                onclick="loadRequests()">
+                Повторить загрузку
+            </button>
+        `;
+    }
+}
+
+
+// Отображение запросов
+function renderRequests() {
+    const container = document.getElementById('requestsContent');
+
+    if (!container) return;
+
+    const isManager = currentUser?.role_name === 'Менеджер';
+    const isAdmin = currentUser?.role_name === 'Администратор';
+    const isFighter = !isManager && !isAdmin;
+
+    let fighterForm = '';
+
+    // Форма отправки запроса для бойца
+    if (isFighter) {
+        fighterForm = `
+            <div class="info-block" style="margin-bottom:25px;">
+                <h3>Отправить новый запрос</h3>
+
+                <form id="newRequestForm">
+
+                    <label for="newRequestType">
+                        Тип запроса
+                    </label>
+
+                    <select id="newRequestType" required>
+                        <option value="">Выберите тип</option>
+                        <option value="Изменение данных">
+                            Изменение данных
+                        </option>
+                        <option value="Вопрос менеджеру">
+                            Вопрос менеджеру
+                        </option>
+                        <option value="Проблема с профилем">
+                            Проблема с профилем
+                        </option>
+                        <option value="Другое">
+                            Другое
+                        </option>
+                    </select>
+
+                    <label for="newRequestDescription">
+                        Описание
+                    </label>
+
+                    <textarea
+                        id="newRequestDescription"
+                        placeholder="Опишите ваш запрос..."
+                        required
+                        maxlength="2000"
+                        rows="5"
+                    ></textarea>
+
+                    <button
+                        type="submit"
+                        class="action-button"
+                        id="sendRequestButton">
+                        Отправить запрос
+                    </button>
+
+                    <p id="newRequestMessage"></p>
+                </form>
+            </div>
+        `;
+    }
+
+    // Формирование таблицы
+    const requestsTable = requestsData.length ? `
+        <p>Всего запросов: ${requestsData.length}</p>
+
+        <div style="overflow-x:auto; margin-top:20px;">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        ${!isFighter ? '<th>Боец</th>' : ''}
+                        <th>Тип запроса</th>
+                        <th>Описание</th>
+                        <th>Дата</th>
+                        <th>Статус</th>
+                        <th>Комментарий менеджера</th>
+                        <th>Ответ администратора</th>
+                        ${!isFighter ? '<th>Действия</th>' : ''}
+                    </tr>
+                </thead>
+
+                <tbody>
+                    ${requestsData.map(request => {
+                        const fighterName =
+                            request.fighter_name ||
+                            request.full_name ||
+                            request.login ||
+                            'Боец';
+
+                        let actions = '';
+
+                        // Действия менеджера
+                        if (
+                            isManager &&
+                            request.status === 'Новый'
+                        ) {
+                            actions = `
+                                <button
+                                    class="action-button"
+                                    data-action="manager-accept"
+                                    data-id="${escapeHTML(request.id)}">
+                                    Принять
+                                </button>
+
+                                <button
+                                    class="action-button delete"
+                                    data-action="manager-reject"
+                                    data-id="${escapeHTML(request.id)}">
+                                    Отклонить
+                                </button>
+                            `;
+                        }
+
+                        if (
+                            isManager &&
+                            request.status === 'Принят менеджером'
+                        ) {
+                            actions = `
+                                <button
+                                    class="action-button"
+                                    data-action="manager-forward"
+                                    data-id="${escapeHTML(request.id)}">
+                                    Передать администратору
+                                </button>
+                            `;
+                        }
+
+                        // Действия администратора
+                        if (
+                            isAdmin &&
+                            request.status === 'Передан администратору'
+                        ) {
+                            actions = `
+                                <button
+                                    class="action-button"
+                                    data-action="admin-finish"
+                                    data-id="${escapeHTML(request.id)}">
+                                    Завершить запрос
+                                </button>
+                            `;
+                        }
+
+                        return `
+                            <tr>
+                                <td>${escapeHTML(request.id)}</td>
+
+                                ${!isFighter ? `
+                                    <td>${escapeHTML(fighterName)}</td>
+                                ` : ''}
+
+                                <td>
+                                    ${escapeHTML(request.request_type)}
+                                </td>
+
+                                <td>
+                                    ${escapeHTML(request.description)}
+                                </td>
+
+                                <td>
+                                    ${escapeHTML(formatDate(request.created_at))}
+                                </td>
+
+                                <td>
+                                    ${escapeHTML(request.status)}
+                                </td>
+
+                                <td>
+                                    ${escapeHTML(request.manager_comment || '—')}
+                                </td>
+
+                                <td>
+                                    ${escapeHTML(request.admin_comment || '—')}
+                                </td>
+
+                                ${!isFighter ? `
+                                    <td>${actions || '—'}</td>
+                                ` : ''}
+                            </tr>
+                        `;
+                    }).join('')}
+                </tbody>
+            </table>
+        </div>
+    ` : `
+        <p class="empty-message">
+            ${isFighter
+                ? 'Вы пока не отправляли запросов.'
+                : 'Новых запросов пока нет.'}
+        </p>
+    `;
+
+    container.innerHTML = `
+        ${fighterForm}
+
+        ${requestSuccessMessage ? `
+            <p style="color:#54d68a; margin-bottom:15px;">
+                ${escapeHTML(requestSuccessMessage)}
+            </p>
+        ` : ''}
+
+        <h3>История запросов</h3>
+
+        <button
+            class="action-button"
+            onclick="loadRequests()">
+            Обновить список
+        </button>
+
+        ${requestsTable}
+    `;
+
+    requestSuccessMessage = '';
+
+    // Обработка отправки нового запроса
+    const form = document.getElementById('newRequestForm');
+
+    if (form) {
+        form.addEventListener('submit', async function(event) {
+            event.preventDefault();
+
+            const typeInput =
+                document.getElementById('newRequestType');
+
+            const descriptionInput =
+                document.getElementById('newRequestDescription');
+
+            const button =
+                document.getElementById('sendRequestButton');
+
+            const request_type = typeInput.value;
+
+            const description = descriptionInput.value.trim();
+
+            if (!request_type || !description) {
+                showMessage(
+                    'newRequestMessage',
+                    'Заполните все поля.'
+                );
+                return;
+            }
+
+            button.disabled = true;
+
+            try {
+                await apiRequest('/requests', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        request_type,
+                        description
+                    })
+                });
+
+                requestSuccessMessage =
+                    'Запрос успешно отправлен менеджеру!';
+
+                await loadRequests();
+
+            } catch (error) {
+                showMessage(
+                    'newRequestMessage',
+                    error.message
+                );
+            } finally {
+                const currentButton =
+                    document.getElementById('sendRequestButton');
+
+                if (currentButton) {
+                    currentButton.disabled = false;
+                }
+            }
+        });
+    }
+}
+
+
+// Выполнение действий менеджера
+async function managerRequestAction(id, action) {
+    let comment = '';
+
+    if (action === 'reject') {
+        comment = prompt(
+            'Укажите причину отклонения запроса:'
+        );
+
+        if (comment === null) return;
+
+        if (!comment.trim()) {
+            alert('Укажите причину отклонения.');
+            return;
+        }
+    }
+
+    if (action === 'accept') {
+        comment = prompt(
+            'Комментарий менеджера (необязательно):'
+        );
+
+        if (comment === null) return;
+    }
+
+    if (action === 'forward') {
+        comment = prompt(
+            'Комментарий для администратора (необязательно):'
+        );
+
+        if (comment === null) return;
+    }
+
+    try {
+        await apiRequest(`/manager/requests/${id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+                action,
+                comment: comment.trim()
+            })
+        });
+
+        alert('Действие успешно выполнено.');
+
+        await loadRequests();
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+
+// Завершение запроса администратором
+async function adminFinishRequest(id) {
+    const adminComment = prompt(
+        'Введите итоговый ответ для бойца:'
+    );
+
+    if (adminComment === null) return;
+
+    if (!adminComment.trim()) {
+        alert('Необходимо указать итоговый ответ.');
+        return;
+    }
+
+    try {
+        await apiRequest(`/admin/requests/${id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+                admin_comment: adminComment.trim()
+            })
+        });
+
+        alert('Запрос завершён.');
+
+        await loadRequests();
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+
+
 
 
 // --------------------------------------------------

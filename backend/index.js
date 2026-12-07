@@ -840,6 +840,408 @@ app.put(
 
 
 // --------------------------------------------------
+// ЗАПРОСЫ БОЙЦОВ
+// --------------------------------------------------
+console.log('МАРШРУТЫ ЗАПРОСОВ ЗАГРУЖЕНЫ');
+
+// Боец: создание запроса
+app.post(
+    '/api/requests',
+    auth,
+    allowRoles('Пользователь'),
+    async (req, res) => {
+        try {
+            const { request_type, description } = req.body;
+
+            if (
+                !request_type ||
+                !description ||
+                !String(request_type).trim() ||
+                !String(description).trim()
+            ) {
+                return res.status(400).json({
+                    message: 'Заполните тип запроса и его описание'
+                });
+            }
+
+            if (String(request_type).trim().length > 100) {
+                return res.status(400).json({
+                    message: 'Название запроса не должно превышать 100 символов'
+                });
+            }
+
+            if (String(description).trim().length > 2000) {
+                return res.status(400).json({
+                    message: 'Описание не должно превышать 2000 символов'
+                });
+            }
+
+            const fighterId = await getFighterId(req.user.id);
+
+            if (!fighterId) {
+                return res.status(404).json({
+                    message: 'Профиль бойца не найден'
+                });
+            }
+
+            const result = await pool.query(
+                `INSERT INTO fighter_requests
+                    (fighter_id, request_type, description)
+                 VALUES ($1, $2, $3)
+                 RETURNING *`,
+                [
+                    fighterId,
+                    String(request_type).trim(),
+                    String(description).trim()
+                ]
+            );
+
+            res.status(201).json({
+                message: 'Запрос успешно отправлен менеджеру',
+                request: result.rows[0]
+            });
+
+        } catch (error) {
+            console.error('Ошибка создания запроса:', error);
+
+            res.status(500).json({
+                message: 'Не удалось отправить запрос'
+            });
+        }
+    }
+);
+
+
+// Боец: просмотр своих запросов
+app.get(
+    '/api/requests/my',
+    auth,
+    allowRoles('Пользователь'),
+    async (req, res) => {
+        try {
+            const fighterId = await getFighterId(req.user.id);
+
+            if (!fighterId) {
+                return res.status(404).json({
+                    message: 'Профиль бойца не найден'
+                });
+            }
+
+            const result = await pool.query(
+                `SELECT
+                    id,
+                    request_type,
+                    description,
+                    status,
+                    manager_comment,
+                    admin_comment,
+                    created_at,
+                    updated_at
+                 FROM fighter_requests
+                 WHERE fighter_id = $1
+                 ORDER BY created_at DESC, id DESC`,
+                [fighterId]
+            );
+
+            res.json({
+                requests: result.rows
+            });
+
+        } catch (error) {
+            console.error('Ошибка загрузки запросов бойца:', error);
+
+            res.status(500).json({
+                message: 'Не удалось загрузить запросы'
+            });
+        }
+    }
+);
+
+
+// --------------------------------------------------
+// МЕНЕДЖЕР: ПРОСМОТР ЗАПРОСОВ
+// --------------------------------------------------
+
+app.get(
+    '/api/manager/requests',
+    auth,
+    allowRoles('Менеджер'),
+    async (req, res) => {
+        try {
+            const result = await pool.query(
+                `SELECT
+                    fr.id,
+                    fr.fighter_id,
+                    fr.request_type,
+                    fr.description,
+                    fr.status,
+                    fr.manager_comment,
+                    fr.admin_comment,
+                    fr.created_at,
+                    fr.updated_at,
+                    f.full_name,
+                    u.login
+                 FROM fighter_requests fr
+                 JOIN fighters f ON f.id = fr.fighter_id
+                 JOIN users u ON u.id = f.user_id
+                 WHERE fr.status = 'Новый'
+                    OR fr.manager_id = $1
+                 ORDER BY fr.created_at ASC, fr.id ASC`,
+                [req.user.id]
+            );
+
+            res.json({
+                requests: result.rows
+            });
+
+        } catch (error) {
+            console.error('Ошибка загрузки запросов менеджера:', error);
+
+            res.status(500).json({
+                message: 'Не удалось загрузить запросы'
+            });
+        }
+    }
+);
+
+
+// --------------------------------------------------
+// МЕНЕДЖЕР: ОБРАБОТКА ЗАПРОСА
+// --------------------------------------------------
+
+app.patch(
+    '/api/manager/requests/:id',
+    auth,
+    allowRoles('Менеджер'),
+    async (req, res) => {
+        try {
+            const requestId = Number(req.params.id);
+            const { action, comment } = req.body;
+
+            if (!Number.isInteger(requestId) || requestId <= 0) {
+                return res.status(400).json({
+                    message: 'Некорректный ID запроса'
+                });
+            }
+
+            if (!['accept', 'reject', 'forward'].includes(action)) {
+                return res.status(400).json({
+                    message: 'Неизвестное действие менеджера'
+                });
+            }
+
+            if (comment && String(comment).length > 2000) {
+                return res.status(400).json({
+                    message: 'Комментарий не должен превышать 2000 символов'
+                });
+            }
+
+            let result;
+
+            if (action === 'accept') {
+                result = await pool.query(
+                    `UPDATE fighter_requests
+                     SET status = 'Принят менеджером',
+                         manager_id = $1,
+                         manager_comment = $2,
+                         updated_at = CURRENT_TIMESTAMP
+                     WHERE id = $3
+                       AND (
+                           status = 'Новый'
+                           OR (manager_id = $1 AND status = 'Принят менеджером')
+                       )
+                     RETURNING *`,
+                    [
+                        req.user.id,
+                        comment ? String(comment).trim() : null,
+                        requestId
+                    ]
+                );
+            }
+
+            if (action === 'reject') {
+                result = await pool.query(
+                    `UPDATE fighter_requests
+                     SET status = 'Отклонён менеджером',
+                         manager_id = $1,
+                         manager_comment = $2,
+                         updated_at = CURRENT_TIMESTAMP
+                     WHERE id = $3
+                       AND (
+                           status = 'Новый'
+                           OR (manager_id = $1 AND status = 'Принят менеджером')
+                       )
+                     RETURNING *`,
+                    [
+                        req.user.id,
+                        comment ? String(comment).trim() : null,
+                        requestId
+                    ]
+                );
+            }
+
+            if (action === 'forward') {
+                result = await pool.query(
+                    `UPDATE fighter_requests
+                     SET status = 'Передан администратору',
+                         manager_comment = $2,
+                         updated_at = CURRENT_TIMESTAMP
+                     WHERE id = $3
+                       AND manager_id = $1
+                       AND status = 'Принят менеджером'
+                     RETURNING *`,
+                    [
+                        req.user.id,
+                        comment ? String(comment).trim() : null,
+                        requestId
+                    ]
+                );
+            }
+
+            if (result.rows.length === 0) {
+                return res.status(404).json({
+                    message: 'Запрос не найден или уже недоступен для обработки'
+                });
+            }
+
+            res.json({
+                message: 'Запрос успешно обработан',
+                request: result.rows[0]
+            });
+
+        } catch (error) {
+            console.error('Ошибка обработки запроса менеджером:', error);
+
+            res.status(500).json({
+                message: 'Не удалось обработать запрос'
+            });
+        }
+    }
+);
+
+
+// --------------------------------------------------
+// АДМИНИСТРАТОР: ПРОСМОТР ПЕРЕДАННЫХ ЗАПРОСОВ
+// --------------------------------------------------
+
+app.get(
+    '/api/admin/requests',
+    auth,
+    allowRoles('Администратор'),
+    async (req, res) => {
+        try {
+            const result = await pool.query(
+                `SELECT
+                    fr.id,
+                    fr.fighter_id,
+                    fr.request_type,
+                    fr.description,
+                    fr.status,
+                    fr.manager_comment,
+                    fr.admin_comment,
+                    fr.manager_id,
+                    fr.admin_id,
+                    fr.created_at,
+                    fr.updated_at,
+                    f.full_name,
+                    u.login
+                 FROM fighter_requests fr
+                 JOIN fighters f ON f.id = fr.fighter_id
+                 JOIN users u ON u.id = f.user_id
+                 WHERE fr.status = 'Передан администратору'
+                    OR fr.admin_id = $1
+                 ORDER BY fr.created_at ASC, fr.id ASC`,
+                [req.user.id]
+            );
+
+            res.json({
+                requests: result.rows
+            });
+
+        } catch (error) {
+            console.error('Ошибка загрузки запросов администратора:', error);
+
+            res.status(500).json({
+                message: 'Не удалось загрузить запросы'
+            });
+        }
+    }
+);
+
+
+// --------------------------------------------------
+// АДМИНИСТРАТОР: ЗАВЕРШЕНИЕ ОБРАБОТКИ
+// --------------------------------------------------
+
+app.patch(
+    '/api/admin/requests/:id',
+    auth,
+    allowRoles('Администратор'),
+    async (req, res) => {
+        try {
+            const requestId = Number(req.params.id);
+            const { admin_comment } = req.body;
+
+            if (!Number.isInteger(requestId) || requestId <= 0) {
+                return res.status(400).json({
+                    message: 'Некорректный ID запроса'
+                });
+            }
+
+            if (
+                !admin_comment ||
+                !String(admin_comment).trim()
+            ) {
+                return res.status(400).json({
+                    message: 'Добавьте итоговый комментарий'
+                });
+            }
+
+            if (String(admin_comment).length > 2000) {
+                return res.status(400).json({
+                    message: 'Комментарий не должен превышать 2000 символов'
+                });
+            }
+
+            const result = await pool.query(
+                `UPDATE fighter_requests
+                 SET status = 'Завершён',
+                     admin_id = $1,
+                     admin_comment = $2,
+                     updated_at = CURRENT_TIMESTAMP
+                 WHERE id = $3
+                   AND status = 'Передан администратору'
+                 RETURNING *`,
+                [
+                    req.user.id,
+                    String(admin_comment).trim(),
+                    requestId
+                ]
+            );
+
+            if (result.rows.length === 0) {
+                return res.status(404).json({
+                    message: 'Переданный запрос не найден или уже обработан'
+                });
+            }
+
+            res.json({
+                message: 'Запрос успешно завершён',
+                request: result.rows[0]
+            });
+
+        } catch (error) {
+            console.error('Ошибка завершения запроса:', error);
+
+            res.status(500).json({
+                message: 'Не удалось завершить запрос'
+            });
+        }
+    }
+);
+
+
+// --------------------------------------------------
 // ТИПЫ ТРЕНИРОВОК
 // --------------------------------------------------
 
