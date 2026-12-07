@@ -27,6 +27,7 @@
             <button class="menu" onclick="showPage('profile', this)">Мой профиль</button>
             <button class="menu" onclick="showPage('workouts', this)">Тренировки</button>
             <button class="menu" onclick="showPage('sparrings', this)">Спарринги</button>
+            <button class="menu" onclick="showPage('reports', this)">Отчёты</button>
             <button class="menu" id="fightersMenu" onclick="showPage('fighters', this)">Бойцы</button>
             <button class="menu" id="adminMenu" onclick="showPage('admin', this)">Управление</button>
         </nav>
@@ -218,6 +219,24 @@
 
             </div>
 
+
+            <!-- ОТЧЁТЫ -->
+<div class="page-section" id="reportsPage" hidden>
+
+    <div class="info-block">
+        <h2>Отчёты FighterHub</h2>
+
+        <p>
+            Формирование и экспорт отчётов о спортивной деятельности.
+        </p>
+
+        <div id="reportsContent">
+            Загрузка данных для отчёта...
+        </div>
+    </div>
+
+</div>
+
             <!-- УПРАВЛЕНИЕ -->
             <div class="page-section" id="adminPage" hidden>
 
@@ -237,6 +256,7 @@
 
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
 <script src="profile.js"></script>
 
 </body>

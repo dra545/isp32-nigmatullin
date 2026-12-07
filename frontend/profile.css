@@ -427,3 +427,104 @@ button:disabled {
         grid-template-columns: 1fr;
     }
 }
+
+
+
+/* Поиск и фильтры */
+.search-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 20px;
+    margin: 20px 0;
+    background: #202226;
+    border: 1px solid #34373c;
+    border-radius: 10px;
+}
+
+.search-panel h3 {
+    width: 100%;
+    margin-bottom: 5px;
+}
+
+.search-panel input,
+.search-panel select {
+    min-width: 170px;
+    padding: 11px 13px;
+    background: #151719;
+    color: white;
+    border: 1px solid #41454b;
+    border-radius: 6px;
+}
+
+.search-panel label {
+    color: #bbb;
+    font-size: 13px;
+}
+
+.search-panel button {
+    padding: 11px 16px;
+}
+
+#workoutsTable,
+#sparringsTable,
+#fightersTable {
+    overflow-x: auto;
+    margin-top: 15px;
+}
+
+.search-panel input:focus,
+.search-panel select:focus {
+    outline: none;
+    border-color: #ff5429;
+}
+
+/* ОТЧЁТЫ */
+
+.report-card {
+    margin-top: 25px;
+    padding: 25px;
+    background: #222426;
+    border: 1px solid #393b3e;
+    border-radius: 8px;
+}
+
+.report-card h3 {
+    font-size: 20px;
+    margin-bottom: 12px;
+}
+
+.report-card p {
+    color: #aaa;
+    line-height: 1.6;
+}
+
+.report-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+.report-actions button {
+    padding: 13px 20px;
+    font-size: 14px;
+}
+
+.report-count {
+    margin-top: 20px;
+}
+
+.report-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+    margin-top: 25px;
+}
+
+@media (max-width: 600px) {
+    .report-stats {
+        grid-template-columns: 1fr;
+    }
+}

@@ -9,6 +9,38 @@ let workoutsData = [];
 let sparringsData = [];
 let fightersData = [];
 
+let adminUsersData = [];
+let adminRolesData = [];
+
+let workoutFilters = {
+    q: '',
+    type: '',
+    dateFrom: '',
+    dateTo: '',
+    sort: 'date_desc'
+};
+
+let sparringFilters = {
+    q: '',
+    result: '',
+    dateFrom: '',
+    dateTo: '',
+    sort: 'date_desc'
+};
+
+let fighterFilters = {
+    q: '',
+    sport: '',
+    sort: 'name_asc'
+};
+
+let adminFilters = {
+    q: '',
+    role_id: '',
+    sort: 'id',
+    order: 'asc'
+};
+
 // Проверка авторизации
 if (!token) {
     alert('Сначала войдите в аккаунт');
@@ -64,6 +96,45 @@ function formatDate(value) {
     return date.toLocaleDateString('ru-RU');
 }
 
+// --------------------------------------------------
+// ОБЩИЕ ФУНКЦИИ ФИЛЬТРАЦИИ
+// --------------------------------------------------
+
+function getDateOnly(value) {
+    return value ? String(value).slice(0, 10) : '';
+}
+
+function isDateInRange(value, dateFrom, dateTo) {
+    const date = getDateOnly(value);
+
+    if (dateFrom && (!date || date < dateFrom)) return false;
+    if (dateTo && (!date || date > dateTo)) return false;
+
+    return true;
+}
+
+function sortRecords(records, field, direction = 'asc') {
+    return [...records].sort((a, b) => {
+        let first = a[field] ?? '';
+        let second = b[field] ?? '';
+
+        if (typeof first === 'number' && typeof second === 'number') {
+            return direction === 'asc'
+                ? first - second
+                : second - first;
+        }
+
+        first = String(first).toLowerCase();
+        second = String(second).toLowerCase();
+
+        const result = first.localeCompare(second, 'ru', {
+            numeric: true
+        });
+
+        return direction === 'asc' ? result : -result;
+    });
+}
+
 // Сообщения
 function showMessage(elementId, message, success = false) {
     const element = document.getElementById(elementId);
@@ -110,10 +181,7 @@ async function loadProfile() {
         document.getElementById('adminMenu').hidden =
             !isAdmin;
 
-        if (isAdmin) {
-            document.getElementById('adminContent').textContent =
-                'Раздел администратора. Управление пользователями и данными подключим отдельным этапом.';
-        }
+     
 
         // Для бойца загружаем его личные данные
         if (!isManager && !isAdmin) {
@@ -182,6 +250,7 @@ const pages = {
     profile: 'Мой профиль',
     workouts: 'Тренировки',
     sparrings: 'Спарринги',
+    reports: 'Отчёты',
     fighters: 'Бойцы',
     admin: 'Управление'
 };
@@ -234,6 +303,14 @@ async function showPage(page, button) {
         if (page === 'fighters') {
             await loadFighters();
         }
+
+        if (page === 'reports') {
+    renderReports();
+}
+
+        if (page === 'admin') {
+    await loadAdminUsers();
+}
 
         if (page === 'home') {
             updateHome();
@@ -309,17 +386,140 @@ async function loadWorkouts() {
     }
 }
 
-// Отображение тренировок
 function renderWorkouts() {
     const container = document.getElementById('workoutsList');
 
-    if (workoutsData.length === 0) {
-        container.innerHTML =
-            '<p class="empty-message">У вас пока нет тренировок.</p>';
+    const types = [...new Set(
+        workoutsData.map(item => item.workout_type).filter(Boolean)
+    )];
+
+    container.innerHTML = `
+        <div class="search-panel">
+            <h3>Поиск и фильтры тренировок</h3>
+
+            <input
+                type="text"
+                id="workoutSearch"
+                placeholder="Поиск по описанию или типу"
+                value="${escapeHTML(workoutFilters.q)}"
+            >
+
+            <select id="workoutTypeFilter">
+                <option value="">Все типы тренировок</option>
+                ${types.map(type => `
+                    <option value="${escapeHTML(type)}"
+                        ${workoutFilters.type === type ? 'selected' : ''}>
+                        ${escapeHTML(type)}
+                    </option>
+                `).join('')}
+            </select>
+
+            <label>Дата с</label>
+            <input type="date" id="workoutDateFrom"
+                value="${escapeHTML(workoutFilters.dateFrom)}">
+
+            <label>Дата по</label>
+            <input type="date" id="workoutDateTo"
+                value="${escapeHTML(workoutFilters.dateTo)}">
+
+            <select id="workoutSort">
+                <option value="date_desc">Сначала новые</option>
+                <option value="date_asc">Сначала старые</option>
+                <option value="duration_desc">По длительности (убыв.)</option>
+                <option value="duration_asc">По длительности (возр.)</option>
+                <option value="type_asc">По типу</option>
+            </select>
+
+            <button type="button" class="action-button"
+                id="resetWorkoutFilters">
+                Сбросить фильтры
+            </button>
+        </div>
+
+        <div id="workoutsTable"></div>
+    `;
+
+    const update = () => {
+        workoutFilters.q = document.getElementById('workoutSearch').value.trim();
+        workoutFilters.type = document.getElementById('workoutTypeFilter').value;
+        workoutFilters.dateFrom = document.getElementById('workoutDateFrom').value;
+        workoutFilters.dateTo = document.getElementById('workoutDateTo').value;
+        workoutFilters.sort = document.getElementById('workoutSort').value;
+
+        renderWorkoutsTable();
+    };
+
+    ['workoutSearch', 'workoutTypeFilter', 'workoutDateFrom',
+     'workoutDateTo', 'workoutSort'].forEach(id => {
+        document.getElementById(id).addEventListener(
+            id === 'workoutSearch' ? 'input' : 'change',
+            update
+        );
+    });
+
+    document.getElementById('resetWorkoutFilters').addEventListener('click', () => {
+        workoutFilters = {
+            q: '',
+            type: '',
+            dateFrom: '',
+            dateTo: '',
+            sort: 'date_desc'
+        };
+
+        renderWorkouts();
+    });
+
+    renderWorkoutsTable();
+}
+
+function renderWorkoutsTable() {
+    const container = document.getElementById('workoutsTable');
+
+    const q = workoutFilters.q.toLowerCase();
+
+    let filtered = workoutsData.filter(item => {
+        const searchText = [
+            item.workout_type,
+            item.description
+        ].join(' ').toLowerCase();
+
+        return (
+            (!q || searchText.includes(q)) &&
+            (!workoutFilters.type ||
+                item.workout_type === workoutFilters.type) &&
+            isDateInRange(
+                item.workout_date,
+                workoutFilters.dateFrom,
+                workoutFilters.dateTo
+            )
+        );
+    });
+
+    switch (workoutFilters.sort) {
+        case 'date_asc':
+            filtered = sortRecords(filtered, 'workout_date', 'asc');
+            break;
+        case 'duration_desc':
+            filtered = sortRecords(filtered, 'duration', 'desc');
+            break;
+        case 'duration_asc':
+            filtered = sortRecords(filtered, 'duration', 'asc');
+            break;
+        case 'type_asc':
+            filtered = sortRecords(filtered, 'workout_type', 'asc');
+            break;
+        default:
+            filtered = sortRecords(filtered, 'workout_date', 'desc');
+    }
+
+    if (!filtered.length) {
+        container.innerHTML = '<p class="empty-message">Тренировки не найдены.</p>';
         return;
     }
 
     container.innerHTML = `
+        <p>Найдено тренировок: ${filtered.length}</p>
+
         <table class="data-table">
             <thead>
                 <tr>
@@ -332,7 +532,7 @@ function renderWorkouts() {
                 </tr>
             </thead>
             <tbody>
-                ${workoutsData.map(workout => `
+                ${filtered.map(workout => `
                     <tr>
                         <td>${escapeHTML(workout.id)}</td>
                         <td>${escapeHTML(workout.workout_type || '—')}</td>
@@ -494,17 +694,137 @@ async function loadSparrings() {
     }
 }
 
-// Отображение спаррингов
 function renderSparrings() {
     const container = document.getElementById('sparringsList');
 
-    if (sparringsData.length === 0) {
-        container.innerHTML =
-            '<p class="empty-message">У вас пока нет спаррингов.</p>';
+    container.innerHTML = `
+        <div class="search-panel">
+            <h3>Поиск и фильтры спаррингов</h3>
+
+            <input
+                type="text"
+                id="sparringSearch"
+                placeholder="Поиск по сопернику или примечаниям"
+                value="${escapeHTML(sparringFilters.q)}"
+            >
+
+            <select id="sparringResultFilter">
+                <option value="">Все результаты</option>
+                <option value="Победа">Победа</option>
+                <option value="Поражение">Поражение</option>
+                <option value="Ничья">Ничья</option>
+            </select>
+
+            <label>Дата с</label>
+            <input type="date" id="sparringDateFrom"
+                value="${escapeHTML(sparringFilters.dateFrom)}">
+
+            <label>Дата по</label>
+            <input type="date" id="sparringDateTo"
+                value="${escapeHTML(sparringFilters.dateTo)}">
+
+            <select id="sparringSort">
+                <option value="date_desc">Сначала новые</option>
+                <option value="date_asc">Сначала старые</option>
+                <option value="opponent_asc">По имени соперника</option>
+            </select>
+
+            <button type="button" class="action-button"
+                id="resetSparringFilters">
+                Сбросить фильтры
+            </button>
+        </div>
+
+        <div id="sparringsTable"></div>
+    `;
+
+    document.getElementById('sparringResultFilter').value =
+        sparringFilters.result;
+
+    const update = () => {
+        sparringFilters.q =
+            document.getElementById('sparringSearch').value.trim();
+
+        sparringFilters.result =
+            document.getElementById('sparringResultFilter').value;
+
+        sparringFilters.dateFrom =
+            document.getElementById('sparringDateFrom').value;
+
+        sparringFilters.dateTo =
+            document.getElementById('sparringDateTo').value;
+
+        sparringFilters.sort =
+            document.getElementById('sparringSort').value;
+
+        renderSparringsTable();
+    };
+
+    ['sparringSearch', 'sparringResultFilter', 'sparringDateFrom',
+     'sparringDateTo', 'sparringSort'].forEach(id => {
+        document.getElementById(id).addEventListener(
+            id === 'sparringSearch' ? 'input' : 'change',
+            update
+        );
+    });
+
+    document.getElementById('resetSparringFilters').addEventListener('click', () => {
+        sparringFilters = {
+            q: '',
+            result: '',
+            dateFrom: '',
+            dateTo: '',
+            sort: 'date_desc'
+        };
+
+        renderSparrings();
+    });
+
+    renderSparringsTable();
+}
+
+function renderSparringsTable() {
+    const container = document.getElementById('sparringsTable');
+
+    const q = sparringFilters.q.toLowerCase();
+
+    let filtered = sparringsData.filter(item => {
+        const searchText = [
+            item.opponent_name,
+            item.notes
+        ].join(' ').toLowerCase();
+
+        return (
+            (!q || searchText.includes(q)) &&
+            (!sparringFilters.result ||
+                item.result === sparringFilters.result) &&
+            isDateInRange(
+                item.sparring_date,
+                sparringFilters.dateFrom,
+                sparringFilters.dateTo
+            )
+        );
+    });
+
+    switch (sparringFilters.sort) {
+        case 'date_asc':
+            filtered = sortRecords(filtered, 'sparring_date', 'asc');
+            break;
+        case 'opponent_asc':
+            filtered = sortRecords(filtered, 'opponent_name', 'asc');
+            break;
+        default:
+            filtered = sortRecords(filtered, 'sparring_date', 'desc');
+    }
+
+    if (!filtered.length) {
+        container.innerHTML = '<p class="empty-message">Спарринги не найдены.</p>';
         return;
     }
 
     container.innerHTML = `
+        <p>Найдено спаррингов: ${filtered.length}</p>
+
         <table class="data-table">
             <thead>
                 <tr>
@@ -517,7 +837,7 @@ function renderSparrings() {
                 </tr>
             </thead>
             <tbody>
-                ${sparringsData.map(sparring => `
+                ${filtered.map(sparring => `
                     <tr>
                         <td>${escapeHTML(sparring.id)}</td>
                         <td>${escapeHTML(sparring.opponent_name)}</td>
@@ -683,13 +1003,124 @@ async function loadFighters() {
 function renderFighters() {
     const container = document.getElementById('fightersList');
 
-    if (fightersData.length === 0) {
-        container.innerHTML =
-            '<p class="empty-message">Список бойцов пуст.</p>';
+    const sports = [...new Set(
+        fightersData.map(item => item.sport).filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, 'ru'));
+
+    container.innerHTML = `
+        <div class="search-panel">
+            <h3>Поиск и фильтры бойцов</h3>
+
+            <input
+                type="text"
+                id="fighterSearch"
+                placeholder="Поиск по ФИО или логину"
+                value="${escapeHTML(fighterFilters.q)}"
+            >
+
+            <select id="fighterSportFilter">
+                <option value="">Все виды спорта</option>
+                ${sports.map(sport => `
+                    <option value="${escapeHTML(sport)}"
+                        ${fighterFilters.sport === sport ? 'selected' : ''}>
+                        ${escapeHTML(sport)}
+                    </option>
+                `).join('')}
+            </select>
+
+            <select id="fighterSort">
+                <option value="name_asc">По ФИО</option>
+                <option value="name_desc">По ФИО (обратно)</option>
+                <option value="sport_asc">По виду спорта</option>
+                <option value="weight_desc">По весу (убыв.)</option>
+                <option value="height_desc">По росту (убыв.)</option>
+            </select>
+
+            <button type="button" class="action-button"
+                id="resetFighterFilters">
+                Сбросить фильтры
+            </button>
+        </div>
+
+        <div id="fightersTable"></div>
+    `;
+
+    const update = () => {
+        fighterFilters.q =
+            document.getElementById('fighterSearch').value.trim();
+
+        fighterFilters.sport =
+            document.getElementById('fighterSportFilter').value;
+
+        fighterFilters.sort =
+            document.getElementById('fighterSort').value;
+
+        renderFightersTable();
+    };
+
+    ['fighterSearch', 'fighterSportFilter', 'fighterSort'].forEach(id => {
+        document.getElementById(id).addEventListener(
+            id === 'fighterSearch' ? 'input' : 'change',
+            update
+        );
+    });
+
+    document.getElementById('resetFighterFilters').addEventListener('click', () => {
+        fighterFilters = {
+            q: '',
+            sport: '',
+            sort: 'name_asc'
+        };
+
+        renderFighters();
+    });
+
+    renderFightersTable();
+}
+
+function renderFightersTable() {
+    const container = document.getElementById('fightersTable');
+
+    const q = fighterFilters.q.toLowerCase();
+
+    let filtered = fightersData.filter(fighter => {
+        const searchText = [
+            fighter.full_name,
+            fighter.login
+        ].join(' ').toLowerCase();
+
+        return (
+            (!q || searchText.includes(q)) &&
+            (!fighterFilters.sport ||
+                fighter.sport === fighterFilters.sport)
+        );
+    });
+
+    switch (fighterFilters.sort) {
+        case 'name_desc':
+            filtered = sortRecords(filtered, 'full_name', 'desc');
+            break;
+        case 'sport_asc':
+            filtered = sortRecords(filtered, 'sport', 'asc');
+            break;
+        case 'weight_desc':
+            filtered = sortRecords(filtered, 'weight', 'desc');
+            break;
+        case 'height_desc':
+            filtered = sortRecords(filtered, 'height', 'desc');
+            break;
+        default:
+            filtered = sortRecords(filtered, 'full_name', 'asc');
+    }
+
+    if (!filtered.length) {
+        container.innerHTML = '<p class="empty-message">Бойцы не найдены.</p>';
         return;
     }
 
     container.innerHTML = `
+        <p>Найдено бойцов: ${filtered.length}</p>
+
         <table class="data-table">
             <thead>
                 <tr>
@@ -704,22 +1135,22 @@ function renderFighters() {
                 </tr>
             </thead>
             <tbody>
-                ${fightersData.map(fighter => `
+                ${filtered.map(fighter => `
                     <tr>
                         <td>${escapeHTML(fighter.id)}</td>
                         <td>${escapeHTML(fighter.full_name)}</td>
                         <td>${escapeHTML(fighter.login)}</td>
                         <td>${escapeHTML(fighter.sport || '—')}</td>
-                        <td>${escapeHTML(fighter.height)} см</td>
+                        <td>${escapeHTML(fighter.height ?? '—')} см</td>
                         <td>${escapeHTML(fighter.weight ?? '—')} кг</td>
                         <td>${escapeHTML(formatDate(fighter.birth_date))}</td>
                         <td>
-    <button class="action-button"
-        data-action="view-fighter"
-        data-id="${escapeHTML(fighter.id)}">
-        Открыть профиль
-    </button>
-</td>
+                            <button class="action-button"
+                                data-action="view-fighter"
+                                data-id="${escapeHTML(fighter.id)}">
+                                Открыть профиль
+                            </button>
+                        </td>
                     </tr>
                 `).join('')}
             </tbody>
@@ -899,6 +1330,18 @@ document.addEventListener('click', function(event) {
 
     switch (button.dataset.action) {
 
+        case 'save-user-role':
+    changeUserRole(id);
+    break;
+
+case 'reset-admin-filters':
+    resetAdminFilters();
+    break;
+
+case 'reload-admin':
+    loadAdminUsers();
+    break;
+
         case 'view-fighter':
         viewFighter(id);
         break;
@@ -924,6 +1367,614 @@ document.addEventListener('click', function(event) {
             break;
     }
 });
+
+
+// --------------------------------------------------
+// ПАНЕЛЬ АДМИНИСТРАТОРА
+// --------------------------------------------------
+
+async function loadAdminUsers() {
+    const container = document.getElementById('adminContent');
+
+    container.innerHTML = '<p>Загрузка пользователей...</p>';
+
+    try {
+        const params = new URLSearchParams();
+
+        if (adminFilters.q) {
+            params.set('q', adminFilters.q);
+        }
+
+        if (adminFilters.role_id) {
+            params.set('role_id', adminFilters.role_id);
+        }
+
+        params.set('sort', adminFilters.sort);
+        params.set('order', adminFilters.order);
+
+        const data = await apiRequest(
+            `/admin/users?${params.toString()}`
+        );
+
+        adminUsersData = data.users || [];
+        adminRolesData = data.roles || [];
+
+        renderAdminPanel(data.stats || {});
+
+    } catch (error) {
+        console.error('Ошибка панели администратора:', error);
+
+        container.innerHTML = `
+            <p class="error-message">
+                ${escapeHTML(error.message)}
+            </p>
+            <button class="action-button"
+                data-action="reload-admin">
+                Повторить загрузку
+            </button>
+        `;
+    }
+}
+
+
+// Отображение панели
+function renderAdminPanel(stats) {
+    const container = document.getElementById('adminContent');
+
+    container.innerHTML = `
+        <div class="cards">
+            <div class="card">
+                <p>ВСЕГО ПОЛЬЗОВАТЕЛЕЙ</p>
+                <h2>${escapeHTML(stats.total ?? 0)}</h2>
+            </div>
+
+            <div class="card">
+                <p>БОЙЦЫ</p>
+                <h2>${escapeHTML(stats.fighters ?? 0)}</h2>
+            </div>
+
+            <div class="card">
+                <p>МЕНЕДЖЕРЫ</p>
+                <h2>${escapeHTML(stats.managers ?? 0)}</h2>
+            </div>
+
+            <div class="card">
+                <p>АДМИНИСТРАТОРЫ</p>
+                <h2>${escapeHTML(stats.administrators ?? 0)}</h2>
+            </div>
+        </div>
+
+        <h3 style="margin: 25px 0 15px;">
+            Управление пользователями
+        </h3>
+
+        <form id="adminSearchForm"
+            style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:20px;">
+
+            <input
+                type="text"
+                id="adminSearch"
+                placeholder="Поиск по логину или ФИО"
+                value="${escapeHTML(adminFilters.q)}"
+            >
+
+            <select id="adminRoleFilter">
+                <option value="">Все роли</option>
+
+                ${adminRolesData.map(role => `
+                    <option
+                        value="${escapeHTML(role.id)}"
+                        ${String(adminFilters.role_id) === String(role.id) ? 'selected' : ''}>
+                        ${escapeHTML(role.name)}
+                    </option>
+                `).join('')}
+            </select>
+
+            <select id="adminSort">
+                <option value="id" ${adminFilters.sort === 'id' ? 'selected' : ''}>Сортировка: ID</option>
+                <option value="login" ${adminFilters.sort === 'login' ? 'selected' : ''}>Сортировка: логин</option>
+                <option value="full_name" ${adminFilters.sort === 'full_name' ? 'selected' : ''}>Сортировка: ФИО</option>
+                <option value="role" ${adminFilters.sort === 'role' ? 'selected' : ''}>Сортировка: роль</option>
+                <option value="sport" ${adminFilters.sort === 'sport' ? 'selected' : ''}>Сортировка: спорт</option>
+            </select>
+
+            <select id="adminOrder">
+                <option value="asc" ${adminFilters.order === 'asc' ? 'selected' : ''}>По возрастанию</option>
+                <option value="desc" ${adminFilters.order === 'desc' ? 'selected' : ''}>По убыванию</option>
+            </select>
+
+            <button type="submit" class="action-button">
+                Применить
+            </button>
+
+            <button type="button"
+                class="action-button"
+                data-action="reset-admin-filters">
+                Сбросить
+            </button>
+        </form>
+
+        <p id="adminMessage"></p>
+
+        <div style="overflow-x:auto;">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Логин</th>
+                        <th>ФИО</th>
+                        <th>Вид спорта</th>
+                        <th>Роль</th>
+                        <th>Изменить роль</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    ${adminUsersData.length ? adminUsersData.map(user => `
+                        <tr>
+                            <td>${escapeHTML(user.id)}</td>
+                            <td>${escapeHTML(user.login)}</td>
+                            <td>${escapeHTML(user.full_name || '—')}</td>
+                            <td>${escapeHTML(user.sport || '—')}</td>
+                            <td>${escapeHTML(user.role_name)}</td>
+
+                            <td>
+                                <select
+                                    id="adminRole-${escapeHTML(user.id)}"
+                                    ${Number(user.id) === Number(currentUser?.id) ? 'disabled' : ''}>
+                                    ${adminRolesData.map(role => `
+                                        <option
+                                            value="${escapeHTML(role.id)}"
+                                            ${Number(user.role_id) === Number(role.id) ? 'selected' : ''}>
+                                            ${escapeHTML(role.name)}
+                                        </option>
+                                    `).join('')}
+                                </select>
+
+                                <button
+                                    class="action-button"
+                                    data-action="save-user-role"
+                                    data-id="${escapeHTML(user.id)}"
+                                    ${Number(user.id) === Number(currentUser?.id) ? 'disabled' : ''}>
+                                    Сохранить
+                                </button>
+                            </td>
+                        </tr>
+                    `).join('') : `
+                        <tr>
+                            <td colspan="6">Пользователи не найдены</td>
+                        </tr>
+                    `}
+                </tbody>
+            </table>
+        </div>
+    `;
+
+    // Обработка поиска, фильтрации и сортировки
+    document.getElementById('adminSearchForm')
+        .addEventListener('submit', async function(event) {
+            event.preventDefault();
+
+            adminFilters.q =
+                document.getElementById('adminSearch').value.trim();
+
+            adminFilters.role_id =
+                document.getElementById('adminRoleFilter').value;
+
+            adminFilters.sort =
+                document.getElementById('adminSort').value;
+
+            adminFilters.order =
+                document.getElementById('adminOrder').value;
+
+            await loadAdminUsers();
+        });
+}
+
+
+// Изменение роли пользователя
+async function changeUserRole(id) {
+    const select = document.getElementById(`adminRole-${id}`);
+
+    if (!select) return;
+
+    const role_id = Number(select.value);
+
+    if (!Number.isInteger(role_id) || role_id <= 0) {
+        showMessage('adminMessage', 'Выберите корректную роль');
+        return;
+    }
+
+    if (!confirm('Вы действительно хотите изменить роль пользователя?')) {
+        return;
+    }
+
+    try {
+        await apiRequest(`/admin/users/${id}/role`, {
+            method: 'PUT',
+            body: JSON.stringify({ role_id })
+        });
+
+        await loadAdminUsers();
+
+        showMessage('adminMessage', 'Роль пользователя успешно изменена!', true);
+
+    } catch (error) {
+        showMessage('adminMessage', error.message);
+    }
+}
+
+
+// Сброс поиска и фильтров
+function resetAdminFilters() {
+    adminFilters = {
+        q: '',
+        role_id: '',
+        sort: 'id',
+        order: 'asc'
+    };
+
+    loadAdminUsers();
+}
+
+
+
+
+// --------------------------------------------------
+// ОТЧЁТЫ И ЭКСПОРТ
+// --------------------------------------------------
+
+function renderReports() {
+    const container = document.getElementById('reportsContent');
+
+    const isManager = currentUser?.role_name === 'Менеджер';
+    const isAdmin = currentUser?.role_name === 'Администратор';
+
+    if (isManager || isAdmin) {
+        container.innerHTML = `
+            <div class="report-card">
+                <h3>Отчёт по бойцам</h3>
+                <p>Список спортсменов, их виды спорта, рост и вес.</p>
+
+                <div class="report-actions">
+                    <button class="action-button"
+                        onclick="exportExcel()">
+                        Скачать Excel
+                    </button>
+
+                    <button class="action-button"
+                        onclick="exportPDF()">
+                        Сохранить PDF
+                    </button>
+                </div>
+
+                <p class="report-count">
+                    Бойцов в базе: ${fightersData.length}
+                </p>
+            </div>
+        `;
+
+    } else {
+        container.innerHTML = `
+            <div class="report-card">
+                <h3>Мой спортивный отчёт</h3>
+                <p>Личные данные, тренировки и результаты спаррингов.</p>
+
+                <div class="report-actions">
+                    <button class="action-button"
+                        onclick="exportExcel()">
+                        Скачать Excel
+                    </button>
+
+                    <button class="action-button"
+                        onclick="exportPDF()">
+                        Сохранить PDF
+                    </button>
+                </div>
+
+                <div class="report-stats">
+                    <div class="card">
+                        <p>ТРЕНИРОВКИ</p>
+                        <h2>${workoutsData.length}</h2>
+                    </div>
+
+                    <div class="card">
+                        <p>СПАРРИНГИ</p>
+                        <h2>${sparringsData.length}</h2>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+}
+
+
+// Экспорт Excel
+function exportExcel() {
+    if (typeof XLSX === 'undefined') {
+        alert('Не удалось загрузить библиотеку Excel. Проверьте подключение к интернету.');
+        return;
+    }
+
+    const workbook = XLSX.utils.book_new();
+
+    const isManager = currentUser?.role_name === 'Менеджер';
+    const isAdmin = currentUser?.role_name === 'Администратор';
+
+    if (isManager || isAdmin) {
+
+        const rows = fightersData.map(fighter => ({
+            'ID': fighter.id,
+            'ФИО': fighter.full_name,
+            'Логин': fighter.login,
+            'Вид спорта': fighter.sport,
+            'Рост (см)': fighter.height,
+            'Вес (кг)': fighter.weight,
+            'Дата рождения': getDateOnly(fighter.birth_date)
+        }));
+
+        const sheet = XLSX.utils.json_to_sheet(rows);
+
+        XLSX.utils.book_append_sheet(
+            workbook,
+            sheet,
+            'Бойцы'
+        );
+
+    } else {
+
+        const profileRows = [{
+            'Логин': currentUser.login,
+            'ФИО': fighterData?.full_name,
+            'Вид спорта': fighterData?.sport,
+            'Рост (см)': fighterData?.height,
+            'Вес (кг)': fighterData?.weight,
+            'Дата рождения': getDateOnly(fighterData?.birth_date)
+        }];
+
+        const profileSheet =
+            XLSX.utils.json_to_sheet(profileRows);
+
+        XLSX.utils.book_append_sheet(
+            workbook,
+            profileSheet,
+            'Профиль'
+        );
+
+        const workoutRows = workoutsData.map(item => ({
+            'ID': item.id,
+            'Тип тренировки': item.workout_type,
+            'Дата': getDateOnly(item.workout_date),
+            'Продолжительность (мин)': item.duration,
+            'Описание': item.description
+        }));
+
+        const workoutSheet =
+            XLSX.utils.json_to_sheet(workoutRows);
+
+        XLSX.utils.book_append_sheet(
+            workbook,
+            workoutSheet,
+            'Тренировки'
+        );
+
+        const sparringRows = sparringsData.map(item => ({
+            'ID': item.id,
+            'Соперник': item.opponent_name,
+            'Дата': getDateOnly(item.sparring_date),
+            'Результат': item.result,
+            'Примечания': item.notes
+        }));
+
+        const sparringSheet =
+            XLSX.utils.json_to_sheet(sparringRows);
+
+        XLSX.utils.book_append_sheet(
+            workbook,
+            sparringSheet,
+            'Спарринги'
+        );
+    }
+
+    XLSX.writeFile(
+        workbook,
+        'FighterHub_Отчёт.xlsx'
+    );
+}
+
+
+// Создание таблицы для PDF
+function createPDFTable(headers, rows) {
+    return `
+        <table>
+            <thead>
+                <tr>
+                    ${headers.map(header =>
+                        `<th>${escapeHTML(header)}</th>`
+                    ).join('')}
+                </tr>
+            </thead>
+            <tbody>
+                ${rows.length ? rows.map(row => `
+                    <tr>
+                        ${row.map(value =>
+                            `<td>${escapeHTML(value ?? '—')}</td>`
+                        ).join('')}
+                    </tr>
+                `).join('') : `
+                    <tr>
+                        <td colspan="${headers.length}">
+                            Нет данных
+                        </td>
+                    </tr>
+                `}
+            </tbody>
+        </table>
+    `;
+}
+
+
+// Экспорт PDF через печать браузера
+function exportPDF() {
+    const isManager = currentUser?.role_name === 'Менеджер';
+    const isAdmin = currentUser?.role_name === 'Администратор';
+
+    let reportContent = '';
+
+    if (isManager || isAdmin) {
+
+        const rows = fightersData.map(fighter => [
+            fighter.id,
+            fighter.full_name,
+            fighter.login,
+            fighter.sport,
+            fighter.height ? fighter.height + ' см' : '—',
+            fighter.weight ? fighter.weight + ' кг' : '—'
+        ]);
+
+        reportContent = `
+            <h2>Список бойцов FighterHub</h2>
+
+            <p>Всего бойцов: ${fightersData.length}</p>
+
+            ${createPDFTable(
+                ['ID', 'ФИО', 'Логин', 'Спорт', 'Рост', 'Вес'],
+                rows
+            )}
+        `;
+
+    } else {
+
+        const profileRows = [
+            ['Логин', currentUser.login],
+            ['ФИО', fighterData?.full_name],
+            ['Вид спорта', fighterData?.sport],
+            ['Рост', fighterData?.height ? fighterData.height + ' см' : '—'],
+            ['Вес', fighterData?.weight ? fighterData.weight + ' кг' : '—'],
+            ['Дата рождения', formatDate(fighterData?.birth_date)]
+        ];
+
+        const workoutRows = workoutsData.map(item => [
+            item.id,
+            item.workout_type,
+            formatDate(item.workout_date),
+            item.duration + ' мин.',
+            item.description
+        ]);
+
+        const sparringRows = sparringsData.map(item => [
+            item.id,
+            item.opponent_name,
+            formatDate(item.sparring_date),
+            item.result,
+            item.notes
+        ]);
+
+        reportContent = `
+            <h2>Личный отчёт бойца</h2>
+
+            <h3>Личная информация</h3>
+
+            ${createPDFTable(
+                ['Показатель', 'Значение'],
+                profileRows
+            )}
+
+            <h3>Тренировки</h3>
+
+            ${createPDFTable(
+                ['ID', 'Тип', 'Дата', 'Длительность', 'Описание'],
+                workoutRows
+            )}
+
+            <h3>Спарринги</h3>
+
+            ${createPDFTable(
+                ['ID', 'Соперник', 'Дата', 'Результат', 'Примечания'],
+                sparringRows
+            )}
+        `;
+    }
+
+    const printWindow = window.open('', '_blank');
+
+    if (!printWindow) {
+        alert('Разрешите всплывающие окна для этого сайта.');
+        return;
+    }
+
+    printWindow.document.write(`
+        <!DOCTYPE html>
+        <html lang="ru">
+        <head>
+            <meta charset="UTF-8">
+            <title>Отчёт FighterHub</title>
+
+            <style>
+                body {
+                    font-family: Arial, sans-serif;
+                    padding: 25px;
+                    color: #222;
+                }
+
+                h1 {
+                    color: #e9431b;
+                    margin-bottom: 5px;
+                }
+
+                h2 {
+                    margin-top: 30px;
+                }
+
+                h3 {
+                    margin-top: 25px;
+                }
+
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin: 15px 0 25px;
+                }
+
+                th, td {
+                    border: 1px solid #bbb;
+                    padding: 8px;
+                    text-align: left;
+                    font-size: 11px;
+                    overflow-wrap: anywhere;
+                }
+
+                th {
+                    background: #eee;
+                }
+
+                @media print {
+                    body {
+                        padding: 0;
+                    }
+
+                    tr {
+                        page-break-inside: avoid;
+                    }
+                }
+            </style>
+        </head>
+
+        <body>
+            <h1>FIGHTERHUB</h1>
+            <p>Спортивная информационная система</p>
+
+            ${reportContent}
+
+            <p>Дата формирования: ${new Date().toLocaleDateString('ru-RU')}</p>
+        </body>
+        </html>
+    `);
+
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+}
 
 // --------------------------------------------------
 // ВЫХОД

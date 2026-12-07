@@ -587,6 +587,258 @@ app.get(
     }
 );
 
+
+
+ // --------------------------------------------------
+ // АДМИНИСТРАТОР: СПИСОК И УПРАВЛЕНИЕ ПОЛЬЗОВАТЕЛЯМИ
+ // --------------------------------------------------
+console.log('МАРШРУТ ADMIN USERS ЗАГРУЖЕН');
+app.get(
+    '/api/admin/users',
+    auth,
+    allowRoles('Администратор'),
+    async (req, res) => {
+        try {
+            const { q, role_id, sort, order } = req.query;
+
+            // Разрешённые поля сортировки
+            const sortColumns = {
+                id: 'u.id',
+                login: 'u.login',
+                full_name: 'f.full_name',
+                role: 'r.name',
+                sport: 's.name'
+            };
+
+            const sortColumn = sortColumns[sort] || 'u.id';
+            const sortOrder =
+                String(order).toLowerCase() === 'desc' ? 'DESC' : 'ASC';
+
+            const conditions = [];
+            const values = [];
+
+            // Поиск по логину и ФИО
+            if (q && String(q).trim()) {
+                values.push(`%${String(q).trim()}%`);
+                conditions.push(
+                    `(u.login ILIKE $${values.length}
+                    OR f.full_name ILIKE $${values.length})`
+                );
+            }
+
+            // Фильтрация по роли
+            if (role_id !== undefined && role_id !== '') {
+                const roleId = Number(role_id);
+
+                if (!Number.isInteger(roleId) || roleId <= 0) {
+                    return res.status(400).json({
+                        message: 'Некорректный ID роли'
+                    });
+                }
+
+                values.push(roleId);
+                conditions.push(`u.role_id = $${values.length}`);
+            }
+
+            const whereClause = conditions.length
+                ? `WHERE ${conditions.join(' AND ')}`
+                : '';
+
+            const usersResult = await pool.query(
+                `SELECT
+                    u.id,
+                    u.login,
+                    u.role_id,
+                    r.name AS role_name,
+                    f.full_name,
+                    f.birth_date,
+                    f.height,
+                    s.name AS sport,
+                    bm.weight
+                FROM users u
+                JOIN roles r ON r.id = u.role_id
+                LEFT JOIN fighters f ON f.user_id = u.id
+                LEFT JOIN sports s ON s.id = f.sports_id
+                LEFT JOIN LATERAL (
+                    SELECT weight
+                    FROM body_measurements
+                    WHERE fighter_id = f.id
+                    ORDER BY measurement_date DESC, id DESC
+                    LIMIT 1
+                ) bm ON true
+                ${whereClause}
+                ORDER BY ${sortColumn} ${sortOrder}, u.id ASC`,
+                values
+            );
+
+            const rolesResult = await pool.query(
+                'SELECT id, name FROM roles ORDER BY id'
+            );
+
+            const statsResult = await pool.query(
+                `SELECT
+                    COUNT(*) AS total,
+                    COUNT(*) FILTER (
+                        WHERE r.name = 'Пользователь'
+                    ) AS fighters,
+                    COUNT(*) FILTER (
+                        WHERE r.name = 'Менеджер'
+                    ) AS managers,
+                    COUNT(*) FILTER (
+                        WHERE r.name = 'Администратор'
+                    ) AS administrators
+                FROM users u
+                JOIN roles r ON r.id = u.role_id`
+            );
+
+            res.json({
+                users: usersResult.rows,
+                roles: rolesResult.rows,
+                stats: statsResult.rows[0]
+            });
+
+        } catch (error) {
+            console.error('Ошибка загрузки пользователей:', error);
+
+            res.status(500).json({
+                message: 'Не удалось загрузить пользователей'
+            });
+        }
+    }
+);
+
+
+// Изменение роли пользователя
+app.put(
+    '/api/admin/users/:id/role',
+    auth,
+    allowRoles('Администратор'),
+    async (req, res) => {
+        const userId = Number(req.params.id);
+        const roleId = Number(req.body.role_id);
+
+        if (!Number.isInteger(userId) || userId <= 0) {
+            return res.status(400).json({
+                message: 'Некорректный ID пользователя'
+            });
+        }
+
+        if (!Number.isInteger(roleId) || roleId <= 0) {
+            return res.status(400).json({
+                message: 'Выберите корректную роль'
+            });
+        }
+
+        let client;
+
+        try {
+            client = await pool.connect();
+            await client.query('BEGIN');
+
+            const targetResult = await client.query(
+                `SELECT id, role_id
+                 FROM users
+                 WHERE id = $1
+                 FOR UPDATE`,
+                [userId]
+            );
+
+            if (targetResult.rows.length === 0) {
+                await client.query('ROLLBACK');
+
+                return res.status(404).json({
+                    message: 'Пользователь не найден'
+                });
+            }
+
+            const target = targetResult.rows[0];
+
+            const roleResult = await client.query(
+                'SELECT id, name FROM roles WHERE id = $1',
+                [roleId]
+            );
+
+            if (roleResult.rows.length === 0) {
+                await client.query('ROLLBACK');
+
+                return res.status(400).json({
+                    message: 'Выбранная роль не найдена'
+                });
+            }
+
+            // Нельзя случайно лишить себя прав администратора
+            if (
+                target.id === req.user.id &&
+                target.role_id !== roleId
+            ) {
+                await client.query('ROLLBACK');
+
+                return res.status(400).json({
+                    message: 'Нельзя самостоятельно изменить свою роль'
+                });
+            }
+
+            // Нельзя удалить последнего администратора из системы
+            const adminRole = await client.query(
+                `SELECT id FROM roles
+                 WHERE name = 'Администратор'`
+            );
+
+            if (
+                adminRole.rows.length > 0 &&
+                target.role_id === adminRole.rows[0].id &&
+                roleId !== adminRole.rows[0].id
+            ) {
+                const countResult = await client.query(
+                    `SELECT COUNT(*) AS count
+                     FROM users
+                     WHERE role_id = $1`,
+                    [adminRole.rows[0].id]
+                );
+
+                if (Number(countResult.rows[0].count) <= 1) {
+                    await client.query('ROLLBACK');
+
+                    return res.status(400).json({
+                        message: 'Нельзя изменить роль последнего администратора'
+                    });
+                }
+            }
+
+            const updated = await client.query(
+                `UPDATE users
+                 SET role_id = $1
+                 WHERE id = $2
+                 RETURNING id, login, role_id`,
+                [roleId, userId]
+            );
+
+            await client.query('COMMIT');
+
+            res.json({
+                message: 'Роль пользователя успешно изменена',
+                user: updated.rows[0],
+                role: roleResult.rows[0].name
+            });
+
+        } catch (error) {
+            if (client) {
+                await client.query('ROLLBACK').catch(() => {});
+            }
+
+            console.error('Ошибка изменения роли:', error);
+
+            res.status(500).json({
+                message: 'Не удалось изменить роль пользователя'
+            });
+
+        } finally {
+            if (client) client.release();
+        }
+    }
+);
+
+
 // --------------------------------------------------
 // ТИПЫ ТРЕНИРОВОК
 // --------------------------------------------------
