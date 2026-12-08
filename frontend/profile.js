@@ -2430,6 +2430,117 @@ function logout() {
     window.location.href = 'index.html';
 }
 
+
+
+// --------------------------------------------------
+// БЫСТРОЕ РЕДАКТИРОВАНИЕ ПРОФИЛЯ
+// --------------------------------------------------
+
+// Загрузка видов спорта
+async function loadProfileSports() {
+    const select = document.getElementById('editSport');
+
+    try {
+        const data = await apiRequest('/sports');
+
+        const sports = data.sports || [];
+
+        select.innerHTML = '<option value="">Выберите вид спорта</option>';
+
+        sports.forEach(sport => {
+            const option = document.createElement('option');
+            option.value = sport.id;
+            option.textContent = sport.name;
+            select.appendChild(option);
+        });
+
+        if (fighterData?.sports_id) {
+            select.value = String(fighterData.sports_id);
+        }
+
+    } catch (error) {
+        console.error('Ошибка загрузки видов спорта:', error);
+        showMessage('profileEditMessage', error.message);
+    }
+}
+
+
+// Открытие формы редактирования
+document.getElementById('editProfileBtn').addEventListener('click', async () => {
+    if (!fighterData) return;
+
+    document.getElementById('editFullName').value =
+        fighterData.full_name || '';
+
+    document.getElementById('editHeight').value =
+        fighterData.height ?? '';
+
+    document.getElementById('editWeight').value =
+        fighterData.weight ?? '';
+
+    document.getElementById('editBirthDate').value =
+        fighterData.birth_date
+            ? String(fighterData.birth_date).slice(0, 10)
+            : '';
+
+    document.getElementById('editProfileForm').hidden = false;
+    document.getElementById('editProfileBtn').hidden = true;
+
+    document.getElementById('profileEditMessage').textContent = '';
+
+    await loadProfileSports();
+});
+
+
+// Отмена редактирования
+document.getElementById('cancelProfileEdit').addEventListener('click', () => {
+    document.getElementById('editProfileForm').hidden = true;
+    document.getElementById('editProfileBtn').hidden = false;
+
+    document.getElementById('profileEditMessage').textContent = '';
+});
+
+
+// Сохранение изменений
+document.getElementById('editProfileForm').addEventListener('submit', async function(event) {
+    event.preventDefault();
+
+    const button = this.querySelector('button[type="submit"]');
+    button.disabled = true;
+
+    const profile = {
+        full_name: document.getElementById('editFullName').value.trim(),
+        birth_date: document.getElementById('editBirthDate').value,
+        height: Number(document.getElementById('editHeight').value),
+        weight: Number(document.getElementById('editWeight').value),
+        sports_id: Number(document.getElementById('editSport').value)
+    };
+
+    try {
+        await apiRequest('/fighter/profile', {
+            method: 'PUT',
+            body: JSON.stringify(profile)
+        });
+
+        showMessage(
+            'profileEditMessage',
+            'Данные успешно сохранены!',
+            true
+        );
+
+        await loadFighterProfile();
+
+        document.getElementById('editProfileForm').hidden = true;
+        document.getElementById('editProfileBtn').hidden = false;
+
+    } catch (error) {
+        showMessage('profileEditMessage', error.message);
+    } finally {
+        button.disabled = false;
+    }
+});
+
+
 // --------------------------------------------------
 // ЗАПУСК
 // --------------------------------------------------

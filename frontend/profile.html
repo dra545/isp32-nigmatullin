@@ -88,46 +88,78 @@
 
             </div>
 
-            <!-- МОЙ ПРОФИЛЬ -->
-            <div class="page-section" id="profilePage" hidden>
+           
+<!-- МОЙ ПРОФИЛЬ -->
+<div class="page-section" id="profilePage" hidden>
 
-                <div class="info-block">
-                    <h2>Личная информация</h2>
+    <div class="info-block">
+        <h2>Личная информация</h2>
 
-                    <div class="profile-info">
-                        <div class="profile-item">
-                            <span>Логин</span>
-                            <strong id="profileLogin">—</strong>
-                        </div>
-
-                        <div class="profile-item">
-                            <span>ФИО</span>
-                            <strong id="fullName">Загрузка...</strong>
-                        </div>
-
-                        <div class="profile-item">
-                            <span>Вид спорта</span>
-                            <strong id="fighterSport">—</strong>
-                        </div>
-
-                        <div class="profile-item">
-                            <span>Рост</span>
-                            <strong id="fighterHeight">—</strong>
-                        </div>
-
-                        <div class="profile-item">
-                            <span>Вес</span>
-                            <strong id="fighterWeight">—</strong>
-                        </div>
-
-                        <div class="profile-item">
-                            <span>Дата рождения</span>
-                            <strong id="fighterBirthDate">—</strong>
-                        </div>
-                    </div>
-                </div>
-                    
+        <div class="profile-info">
+            <div class="profile-item">
+                <span>Логин</span>
+                <strong id="profileLogin">—</strong>
             </div>
+
+            <div class="profile-item">
+                <span>ФИО</span>
+                <strong id="fullName">Загрузка...</strong>
+            </div>
+
+            <div class="profile-item">
+                <span>Вид спорта</span>
+                <strong id="fighterSport">—</strong>
+            </div>
+
+            <div class="profile-item">
+                <span>Рост</span>
+                <strong id="fighterHeight">—</strong>
+            </div>
+
+            <div class="profile-item">
+                <span>Вес</span>
+                <strong id="fighterWeight">—</strong>
+            </div>
+
+            <div class="profile-item">
+                <span>Дата рождения</span>
+                <strong id="fighterBirthDate">—</strong>
+            </div>
+        </div>
+
+        <button type="button" id="editProfileBtn">
+            Изменить данные
+        </button>
+
+        <form id="editProfileForm" hidden>
+
+            <label>ФИО</label>
+            <input type="text" id="editFullName" required minlength="2">
+
+            <label>Вид спорта</label>
+            <select id="editSport" required>
+                <option value="">Загрузка видов спорта...</option>
+            </select>
+
+            <label>Рост (см)</label>
+            <input type="number" id="editHeight" min="100" max="250" required>
+
+            <label>Вес (кг)</label>
+            <input type="number" id="editWeight" min="20" max="300" step="0.1" required>
+
+            <label>Дата рождения</label>
+            <input type="date" id="editBirthDate" required>
+
+            <button type="submit">Сохранить</button>
+            <button type="button" id="cancelProfileEdit">Отмена</button>
+
+        </form>
+
+        <p id="profileEditMessage"></p>
+    </div>
+
+</div>
+ 
 
             <!-- ТРЕНИРОВКИ -->
             <div class="page-section" id="workoutsPage" hidden>

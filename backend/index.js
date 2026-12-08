@@ -450,6 +450,104 @@ app.get('/api/fighter/profile', auth, async (req, res) => {
     }
 });
 
+
+
+// --------------------------------------------------
+// РЕДАКТИРОВАНИЕ ПРОФИЛЯ БОЙЦА
+// --------------------------------------------------
+
+app.put('/api/fighter/profile', auth, async (req, res) => {
+    const { full_name, birth_date, height, weight, sports_id } = req.body;
+
+    const fighterHeight = Number(height);
+    const fighterWeight = Number(weight);
+    const sportId = Number(sports_id);
+
+    if (!full_name || full_name.trim().length < 2) {
+        return res.status(400).json({ message: 'Укажите корректное ФИО' });
+    }
+
+    if (!birth_date || !/^\d{4}-\d{2}-\d{2}$/.test(birth_date)) {
+        return res.status(400).json({ message: 'Укажите корректную дату рождения' });
+    }
+
+   const [year, month, day] = birth_date.split('-').map(Number);
+
+const parsedDate = new Date(Date.UTC(year, month - 1, day));
+
+const isRealDate =
+    parsedDate.getUTCFullYear() === year &&
+    parsedDate.getUTCMonth() === month - 1 &&
+    parsedDate.getUTCDate() === day;
+
+const today = new Date().toISOString().slice(0, 10);
+
+if (!isRealDate || birth_date > today) {
+    return res.status(400).json({
+        message: 'Дата рождения указана неверно'
+    });
+} 
+
+    const client = await pool.connect();
+
+    try {
+        await client.query('BEGIN');
+
+        const sport = await client.query(
+            'SELECT id FROM sports WHERE id = $1',
+            [sportId]
+        );
+
+        if (sport.rows.length === 0) {
+            await client.query('ROLLBACK');
+            return res.status(400).json({ message: 'Выбранный вид спорта не найден' });
+        }
+
+        const fighter = await client.query(
+            `UPDATE fighters
+             SET full_name = $1,
+                 birth_date = $2,
+                 height = $3,
+                 sports_id = $4
+             WHERE user_id = $5
+             RETURNING id`,
+            [
+                full_name.trim(),
+                birth_date,
+                fighterHeight,
+                sportId,
+                req.user.id
+            ]
+        );
+
+        if (fighter.rows.length === 0) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ message: 'Профиль бойца не найден' });
+        }
+
+        await client.query(
+            `INSERT INTO body_measurements
+                (fighter_id, measurement_date, weight, height)
+             VALUES ($1, CURRENT_DATE, $2, $3)`,
+            [fighter.rows[0].id, fighterWeight, fighterHeight]
+        );
+
+        await client.query('COMMIT');
+
+        res.json({ message: 'Данные профиля успешно обновлены' });
+
+    } catch (error) {
+        await client.query('ROLLBACK');
+        console.error('Ошибка изменения профиля:', error);
+
+        res.status(500).json({ message: 'Не удалось сохранить изменения' });
+
+    } finally {
+        client.release();
+    }
+});
+
+
 // --------------------------------------------------
 // СПИСОК БОЙЦОВ ДЛЯ МЕНЕДЖЕРА И АДМИНИСТРАТОРА
 // --------------------------------------------------
